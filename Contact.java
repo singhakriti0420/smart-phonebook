@@ -1,3 +1,6 @@
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
+
 /**
  * Represents a single contact in the Smart Phonebook.
  * Pure Java POJO (Plain Old Java Object) with no java.util dependencies.
@@ -11,12 +14,18 @@ public class Contact {
         "LEAD", "PAID", "PENDING", "PERSONAL", "NONE"
     };
 
+    // Formatter for displaying lastCalled timestamps cleanly in the console.
+    private static final DateTimeFormatter CALL_TIME_FORMATTER =
+            DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
+
     private final int id;
     private String name;
     private String phone;
     private String city;
     private String tag;
     private String notes;
+    private int callCount;
+    private LocalDateTime lastCalled;
 
     /**
      * Constructs a new Contact and assigns an auto-incremented ID.
@@ -29,6 +38,8 @@ public class Contact {
         this.city = cleanText(city);
         this.tag = normalizeTag(tag);
         this.notes = cleanText(notes);
+        this.callCount = 0;
+        this.lastCalled = null;
     }
 
     /**
@@ -135,6 +146,30 @@ public class Contact {
 
     public void setNotes(String notes) {
         this.notes = cleanText(notes);
+    }
+
+    public int getCallCount() {
+        return callCount;
+    }
+
+    public void setCallCount(int callCount) {
+        this.callCount = callCount < 0 ? 0 : callCount;
+    }
+
+    public LocalDateTime getLastCalled() {
+        return lastCalled;
+    }
+
+    public void setLastCalled(LocalDateTime lastCalled) {
+        this.lastCalled = lastCalled;
+    }
+
+    /**
+     * Returns a formatted timestamp of the last call, or "Never" if never called.
+     * Time Complexity: O(1)
+     */
+    public String getFormattedLastCalled() {
+        return lastCalled == null ? "Never" : lastCalled.format(CALL_TIME_FORMATTER);
     }
 
     /**

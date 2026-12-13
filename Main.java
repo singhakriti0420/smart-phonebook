@@ -1,3 +1,4 @@
+import java.time.LocalDateTime;
 import java.util.Scanner;
 
 /**
@@ -9,6 +10,8 @@ public class Main {
     public static void main(String[] args) {
         ContactList phonebook = new ContactList();
         preloadSampleContacts(phonebook);
+        RecycleBin recycleBin = new RecycleBin();
+        RecentCalls recentCalls = new RecentCalls();
 
         Scanner scanner = new Scanner(System.in);
         boolean running = true;
@@ -27,7 +30,7 @@ public class Main {
                     handleAddContact(scanner, phonebook);
                     break;
                 case 2:
-                    handleDeleteContact(scanner, phonebook);
+                    handleDeleteContact(scanner, phonebook, recycleBin);
                     break;
                 case 3:
                     handleModifyContact(scanner, phonebook);
@@ -53,12 +56,24 @@ public class Main {
                 case 10:
                     System.out.println("Total contacts in phonebook: " + phonebook.count());
                     break;
+                case 11:
+                    handleRestoreLastDeleted(phonebook, recycleBin);
+                    break;
+                case 12:
+                    recycleBin.display();
+                    break;
+                case 13:
+                    handleCallContact(scanner, phonebook, recentCalls);
+                    break;
+                case 14:
+                    recentCalls.display();
+                    break;
                 case 0:
                     running = false;
                     System.out.println("Exiting Smart Phonebook. All in-memory data cleared.");
                     break;
                 default:
-                    System.out.println("Error: Invalid menu choice. Please select 0 to 10.");
+                    System.out.println("Error: Invalid menu choice. Please select 0 to 14.");
                     break;
             }
         }
@@ -93,6 +108,10 @@ public class Main {
         System.out.println(" 8. Display all (forward)");
         System.out.println(" 9. Display all (backward)");
         System.out.println("10. Count contacts");
+        System.out.println("11. Restore last deleted");
+        System.out.println("12. View recycle bin");
+        System.out.println("13. Call a contact");
+        System.out.println("14. View recent calls");
         System.out.println(" 0. Exit");
         System.out.println("--------------------------------------------------");
     }
@@ -123,7 +142,7 @@ public class Main {
         }
     }
 
-    private static void handleDeleteContact(Scanner scanner, ContactList phonebook) {
+    private static void handleDeleteContact(Scanner scanner, ContactList phonebook, RecycleBin recycleBin) {
         String key = readNonEmptyString(scanner, "Enter exact name or phone to delete: ");
         Contact deleted = phonebook.deleteByNameOrPhone(key);
         if (deleted == null) {
@@ -131,6 +150,9 @@ public class Main {
         } else {
             System.out.println("Success: Deleted contact -> " + deleted.getName()
                     + " (" + deleted.getPhone() + ")");
+            if (recycleBin.push(deleted)) {
+                System.out.println("Moved contact to recycle bin.");
+            }
         }
     }
 
@@ -210,6 +232,91 @@ public class Main {
         String tag = readValidTag(scanner, "Enter tag to filter (LEAD/PAID/PENDING/PERSONAL/NONE): ", false);
         Contact[] results = phonebook.filterByTag(tag);
         printSearchResults(results, "tag [" + tag + "]");
+    }
+
+    /**
+     * Pops the most recently deleted contact from the RecycleBin stack and inserts
+     * it back into ContactList, preserving its original tag and notes.
+     *
+     * Time Complexity: O(1) stack pop + O(n) duplicate-phone check in ContactList.insert -> O(n)
+     */
+    private static void handleRestoreLastDeleted(ContactList phonebook, RecycleBin recycleBin) {
+        if (recycleBin.isEmpty()) {
+            System.out.println("Recycle bin empty.");
+            return;
+        }
+
+        Contact restored = recycleBin.pop();
+        if (restored == null) {
+            System.out.println("Recycle bin empty.");
+            return;
+        }
+
+        if (phonebook.insert(restored)) {
+            System.out.println("Success: Restored contact '" + restored.getName()
+                    + "' (" + restored.getPhone() + ") [Tag: " + restored.getTag()
+                    + ", Notes: " + (restored.getNotes().isEmpty() ? "-" : restored.getNotes()) + "].");
+        } else {
+            // Keep the contact in the recycle bin so it is not lost on phone conflict.
+            recycleBin.push(restored);
+            System.out.println("Error: Cannot restore '" + restored.getName()
+                    + "' because phone '" + restored.getPhone() + "' already exists in the phonebook.");
+        }
+    }
+
+    /**
+     * Finds a contact by name, simulates a call, updates callCount and lastCalled,
+     * and records the contact in the RecentCalls circular queue.
+     *
+     * Time Complexity: O(n) linear name search + O(1) circular queue enqueue -> O(n)
+     */
+    private static void handleCallContact(Scanner scanner, ContactList phonebook, RecentCalls recentCalls) {
+        String query = readNonEmptyString(scanner, "Enter contact name to call: ");
+        Contact[] matches = phonebook.searchByName(query);
+
+        if (matches.length == 0) {
+            System.out.println("Error: No contact found with name matching '" + query + "'.");
+            return;
+        }
+
+        Contact target = null;
+        if (matches.length == 1) {
+            target = matches[0];
+        } else {
+            // Prefer an exact case-insensitive name match if multiple partial matches exist.
+            for (int i = 0; i < matches.length; i++) {
+                if (matches[i].getName().equalsIgnoreCase(query)) {
+                    target = matches[i];
+                    break;
+                }
+            }
+            if (target == null) {
+                System.out.println("Multiple contacts matched '" + query + "':");
+                for (int i = 0; i < matches.length; i++) {
+                    System.out.println((i + 1) + ". " + matches[i].getName() + " (" + matches[i].getPhone() + ")");
+                }
+                while (true) {
+                    int selection = readInt(scanner, "Select contact number to call (0 to cancel): ");
+                    if (selection == 0) {
+                        System.out.println("Call cancelled.");
+                        return;
+                    }
+                    if (selection >= 1 && selection <= matches.length) {
+                        target = matches[selection - 1];
+                        break;
+                    }
+                    System.out.println("Error: Please enter a number between 0 and " + matches.length + ".");
+                }
+            }
+        }
+
+        target.setCallCount(target.getCallCount() + 1);
+        target.setLastCalled(LocalDateTime.now());
+        recentCalls.enqueue(target);
+
+        System.out.println("Success: Calling " + target.getName() + " (" + target.getPhone() + ")...");
+        System.out.println("Call ended. Call count: " + target.getCallCount()
+                + " | Last spoke: " + target.getFormattedLastCalled());
     }
 
     private static void printSearchResults(Contact[] results, String label) {
