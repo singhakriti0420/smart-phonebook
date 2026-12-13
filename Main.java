@@ -1,0 +1,289 @@
+import java.util.Scanner;
+
+/**
+ * Console entry point for the Smart Phonebook (DSA Lab - Doubly Linked List & Linear Search).
+ * Uses only java.util.Scanner and standard Java arrays/classes.
+ */
+public class Main {
+
+    public static void main(String[] args) {
+        ContactList phonebook = new ContactList();
+        preloadSampleContacts(phonebook);
+
+        Scanner scanner = new Scanner(System.in);
+        boolean running = true;
+
+        System.out.println("============================================================");
+        System.out.println("      SMART PHONEBOOK (In-Memory | Privacy-First DSA)       ");
+        System.out.println("============================================================");
+        System.out.println("Preloaded " + phonebook.count() + " sample contacts.");
+
+        while (running) {
+            printMenu();
+            int choice = readInt(scanner, "Enter your choice: ");
+
+            switch (choice) {
+                case 1:
+                    handleAddContact(scanner, phonebook);
+                    break;
+                case 2:
+                    handleDeleteContact(scanner, phonebook);
+                    break;
+                case 3:
+                    handleModifyContact(scanner, phonebook);
+                    break;
+                case 4:
+                    handleSearchByName(scanner, phonebook);
+                    break;
+                case 5:
+                    handleSearchByPhone(scanner, phonebook);
+                    break;
+                case 6:
+                    handleSmartSearch(scanner, phonebook);
+                    break;
+                case 7:
+                    handleFilterByTag(scanner, phonebook);
+                    break;
+                case 8:
+                    phonebook.displayForward();
+                    break;
+                case 9:
+                    phonebook.displayBackward();
+                    break;
+                case 10:
+                    System.out.println("Total contacts in phonebook: " + phonebook.count());
+                    break;
+                case 0:
+                    running = false;
+                    System.out.println("Exiting Smart Phonebook. All in-memory data cleared.");
+                    break;
+                default:
+                    System.out.println("Error: Invalid menu choice. Please select 0 to 10.");
+                    break;
+            }
+        }
+
+        scanner.close();
+    }
+
+    /**
+     * Preloads 8 sample contacts covering different cities, tags, and business/personal notes.
+     * Time Complexity: O(k * n) where k = 8 sample contacts.
+     */
+    private static void preloadSampleContacts(ContactList phonebook) {
+        phonebook.insert(new Contact("Ramesh Yadav", "9820112233", "Andheri", "PERSONAL", "plumber"));
+        phonebook.insert(new Contact("Sneha Kulkarni", "9819223344", "Dadar", "PAID", "ordered 2 cakes"));
+        phonebook.insert(new Contact("Vikram Mehta", "9821334455", "Bandra", "LEAD", "wedding catering inquiry"));
+        phonebook.insert(new Contact("Suresh Patil", "9833445566", "Andheri", "NONE", "electrician"));
+        phonebook.insert(new Contact("Priya Sharma", "9845556677", "Pune", "PENDING", "invoice #104 balance due"));
+        phonebook.insert(new Contact("Anil Kapoor", "9867667788", "Thane", "LEAD", "office AC servicing"));
+        phonebook.insert(new Contact("Meera Nair", "9892778899", "Kurla", "PAID", "monthly tiffin subscriber"));
+        phonebook.insert(new Contact("Karan Joshi", "9811889900", "Powai", "PERSONAL", "college friend Java notes"));
+    }
+
+    private static void printMenu() {
+        System.out.println("\n---------------------- MENU ----------------------");
+        System.out.println(" 1. Add contact");
+        System.out.println(" 2. Delete contact (by name or phone)");
+        System.out.println(" 3. Modify contact");
+        System.out.println(" 4. Search by name (linear)");
+        System.out.println(" 5. Search by phone (linear)");
+        System.out.println(" 6. Smart search (multi-word)");
+        System.out.println(" 7. Filter by tag");
+        System.out.println(" 8. Display all (forward)");
+        System.out.println(" 9. Display all (backward)");
+        System.out.println("10. Count contacts");
+        System.out.println(" 0. Exit");
+        System.out.println("--------------------------------------------------");
+    }
+
+    private static void handleAddContact(Scanner scanner, ContactList phonebook) {
+        String name = readNonEmptyString(scanner, "Enter name: ");
+        String phone = readValidPhone(scanner, "Enter phone (7-15 digits): ");
+
+        // Reject duplicates before asking for remaining fields.
+        if (phonebook.findByExactPhone(phone) != null) {
+            System.out.println("Error: A contact with phone '" + phone + "' already exists.");
+            return;
+        }
+
+        System.out.print("Enter city (optional): ");
+        String city = scanner.nextLine().trim();
+
+        String tag = readValidTag(scanner, "Enter tag (LEAD/PAID/PENDING/PERSONAL/NONE, blank=NONE): ", true);
+
+        System.out.print("Enter notes (one line, optional): ");
+        String notes = scanner.nextLine().trim();
+
+        Contact contact = new Contact(name, phone, city, tag, notes);
+        if (phonebook.insert(contact)) {
+            System.out.println("Success: Contact added with ID #" + contact.getId() + ".");
+        } else {
+            System.out.println("Error: Could not add contact (duplicate phone).");
+        }
+    }
+
+    private static void handleDeleteContact(Scanner scanner, ContactList phonebook) {
+        String key = readNonEmptyString(scanner, "Enter exact name or phone to delete: ");
+        Contact deleted = phonebook.deleteByNameOrPhone(key);
+        if (deleted == null) {
+            System.out.println("Error: No contact found matching '" + key + "'.");
+        } else {
+            System.out.println("Success: Deleted contact -> " + deleted.getName()
+                    + " (" + deleted.getPhone() + ")");
+        }
+    }
+
+    private static void handleModifyContact(Scanner scanner, ContactList phonebook) {
+        String key = readNonEmptyString(scanner, "Enter exact name or phone to modify: ");
+        Contact existing = phonebook.findByExactNameOrPhone(key);
+        if (existing == null) {
+            System.out.println("Error: No contact found matching '" + key + "'.");
+            return;
+        }
+
+        System.out.println("Current details:");
+        existing.printCard();
+        System.out.println("Leave a field blank and press Enter to keep its current value.");
+
+        System.out.print("New name [" + existing.getName() + "]: ");
+        String newName = scanner.nextLine().trim();
+
+        String newPhone = "";
+        while (true) {
+            System.out.print("New phone [" + existing.getPhone() + "]: ");
+            String input = scanner.nextLine().trim();
+            if (input.isEmpty()) {
+                break;
+            }
+            if (!Contact.isValidPhone(input)) {
+                System.out.println("Error: Phone must be 7-15 digits only.");
+                continue;
+            }
+            if (!input.equals(existing.getPhone()) && phonebook.findByExactPhone(input) != null) {
+                System.out.println("Error: Phone '" + input + "' already belongs to another contact.");
+                continue;
+            }
+            newPhone = input;
+            break;
+        }
+
+        System.out.print("New city [" + existing.getCity() + "]: ");
+        String newCity = scanner.nextLine().trim();
+
+        String newTag = readValidTagOrBlank(
+                scanner,
+                "New tag [" + existing.getTag() + "] (LEAD/PAID/PENDING/PERSONAL/NONE, blank=keep): "
+        );
+
+        System.out.print("New notes [" + existing.getNotes() + "]: ");
+        String newNotes = scanner.nextLine().trim();
+
+        boolean updated = phonebook.modify(key, newName, newPhone, newCity, newTag, newNotes);
+        if (updated) {
+            System.out.println("Success: Contact updated.");
+            existing.printCard();
+        } else {
+            System.out.println("Error: Could not update contact.");
+        }
+    }
+
+    private static void handleSearchByName(Scanner scanner, ContactList phonebook) {
+        String query = readNonEmptyString(scanner, "Enter name (or partial name) to search: ");
+        Contact[] results = phonebook.searchByName(query);
+        printSearchResults(results, "name '" + query + "'");
+    }
+
+    private static void handleSearchByPhone(Scanner scanner, ContactList phonebook) {
+        String query = readNonEmptyString(scanner, "Enter phone (or digits) to search: ");
+        Contact[] results = phonebook.searchByPhone(query);
+        printSearchResults(results, "phone '" + query + "'");
+    }
+
+    private static void handleSmartSearch(Scanner scanner, ContactList phonebook) {
+        String query = readNonEmptyString(scanner, "Enter smart search keywords (e.g., 'plumber andheri'): ");
+        Contact[] results = phonebook.smartSearch(query);
+        printSearchResults(results, "keywords '" + query + "'");
+    }
+
+    private static void handleFilterByTag(Scanner scanner, ContactList phonebook) {
+        String tag = readValidTag(scanner, "Enter tag to filter (LEAD/PAID/PENDING/PERSONAL/NONE): ", false);
+        Contact[] results = phonebook.filterByTag(tag);
+        printSearchResults(results, "tag [" + tag + "]");
+    }
+
+    private static void printSearchResults(Contact[] results, String label) {
+        if (results.length == 0) {
+            System.out.println("No contacts found for " + label + ".");
+            return;
+        }
+        System.out.println("Found " + results.length + " contact(s) for " + label + ":");
+        for (int i = 0; i < results.length; i++) {
+            results[i].printCard();
+        }
+    }
+
+    // --- Input Validation Helpers ---
+
+    private static int readInt(Scanner scanner, String prompt) {
+        while (true) {
+            System.out.print(prompt);
+            String line = scanner.nextLine().trim();
+            try {
+                return Integer.parseInt(line);
+            } catch (NumberFormatException e) {
+                System.out.println("Error: Please enter a valid integer.");
+            }
+        }
+    }
+
+    private static String readNonEmptyString(Scanner scanner, String prompt) {
+        while (true) {
+            System.out.print(prompt);
+            String line = scanner.nextLine().trim();
+            if (!line.isEmpty()) {
+                return line;
+            }
+            System.out.println("Error: Input cannot be empty.");
+        }
+    }
+
+    private static String readValidPhone(Scanner scanner, String prompt) {
+        while (true) {
+            System.out.print(prompt);
+            String phone = scanner.nextLine().trim();
+            if (Contact.isValidPhone(phone)) {
+                return phone;
+            }
+            System.out.println("Error: Invalid phone number. Enter 7 to 15 digits only.");
+        }
+    }
+
+    private static String readValidTag(Scanner scanner, String prompt, boolean allowBlank) {
+        while (true) {
+            System.out.print(prompt);
+            String tag = scanner.nextLine().trim();
+            if (tag.isEmpty() && allowBlank) {
+                return "NONE";
+            }
+            if (Contact.isValidTag(tag)) {
+                return tag.toUpperCase();
+            }
+            System.out.println("Error: Invalid tag. Choose LEAD, PAID, PENDING, PERSONAL, or NONE.");
+        }
+    }
+
+    private static String readValidTagOrBlank(Scanner scanner, String prompt) {
+        while (true) {
+            System.out.print(prompt);
+            String tag = scanner.nextLine().trim();
+            if (tag.isEmpty()) {
+                return "";
+            }
+            if (Contact.isValidTag(tag)) {
+                return tag.toUpperCase();
+            }
+            System.out.println("Error: Invalid tag. Choose LEAD, PAID, PENDING, PERSONAL, or NONE.");
+        }
+    }
+}

@@ -1,0 +1,164 @@
+/**
+ * Represents a single contact in the Smart Phonebook.
+ * Pure Java POJO (Plain Old Java Object) with no java.util dependencies.
+ */
+public class Contact {
+    // Auto-increment counter for unique contact IDs.
+    private static int nextId = 1;
+
+    // Allowed business/personal tag values.
+    public static final String[] VALID_TAGS = {
+        "LEAD", "PAID", "PENDING", "PERSONAL", "NONE"
+    };
+
+    private final int id;
+    private String name;
+    private String phone;
+    private String city;
+    private String tag;
+    private String notes;
+
+    /**
+     * Constructs a new Contact and assigns an auto-incremented ID.
+     * Time Complexity: O(1)
+     */
+    public Contact(String name, String phone, String city, String tag, String notes) {
+        this.id = nextId++;
+        this.name = cleanText(name);
+        this.phone = cleanText(phone);
+        this.city = cleanText(city);
+        this.tag = normalizeTag(tag);
+        this.notes = cleanText(notes);
+    }
+
+    /**
+     * Trims input text and converts null to an empty string.
+     * Time Complexity: O(k) where k is the string length (effectively O(1) for short fields).
+     */
+    private static String cleanText(String value) {
+        return value == null ? "" : value.trim();
+    }
+
+    /**
+     * Checks whether the given tag matches one of the allowed tags (case-insensitive).
+     * Time Complexity: O(1) because VALID_TAGS has a fixed size of 5.
+     */
+    public static boolean isValidTag(String tag) {
+        if (tag == null) {
+            return false;
+        }
+        String upper = tag.trim().toUpperCase();
+        for (int i = 0; i < VALID_TAGS.length; i++) {
+            if (VALID_TAGS[i].equals(upper)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Normalizes a tag to uppercase, defaulting to "NONE" if blank or null.
+     * Time Complexity: O(1)
+     */
+    public static String normalizeTag(String tag) {
+        if (tag == null || tag.trim().isEmpty()) {
+            return "NONE";
+        }
+        String upper = tag.trim().toUpperCase();
+        return isValidTag(upper) ? upper : "NONE";
+    }
+
+    /**
+     * Validates a phone number: must contain only digits (after optional trimming)
+     * and have length between 7 and 15 digits.
+     * Time Complexity: O(k) where k is the phone string length.
+     */
+    public static boolean isValidPhone(String phone) {
+        if (phone == null) {
+            return false;
+        }
+        String trimmed = phone.trim();
+        int len = trimmed.length();
+        if (len < 7 || len > 15) {
+            return false;
+        }
+        for (int i = 0; i < len; i++) {
+            char ch = trimmed.charAt(i);
+            if (ch < '0' || ch > '9') {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    // --- Getters and Setters (all O(1)) ---
+
+    public int getId() {
+        return id;
+    }
+
+    public String getName() {
+        return name;
+    }
+
+    public void setName(String name) {
+        this.name = cleanText(name);
+    }
+
+    public String getPhone() {
+        return phone;
+    }
+
+    public void setPhone(String phone) {
+        this.phone = cleanText(phone);
+    }
+
+    public String getCity() {
+        return city;
+    }
+
+    public void setCity(String city) {
+        this.city = cleanText(city);
+    }
+
+    public String getTag() {
+        return tag;
+    }
+
+    public void setTag(String tag) {
+        this.tag = normalizeTag(tag);
+    }
+
+    public String getNotes() {
+        return notes;
+    }
+
+    public void setNotes(String notes) {
+        this.notes = cleanText(notes);
+    }
+
+    /**
+     * Displays this contact in a readable context-card format.
+     * Time Complexity: O(1)
+     */
+    public void printCard() {
+        System.out.println("------------------------------------------------------------");
+        System.out.println("ID    : " + id + " | Name: " + name + " | Phone: " + phone);
+        System.out.println("City  : " + (city.isEmpty() ? "-" : city) + " | Tag: [" + tag + "]");
+        System.out.println("Notes : " + (notes.isEmpty() ? "-" : notes));
+        System.out.println("------------------------------------------------------------");
+    }
+
+    @Override
+    public String toString() {
+        return String.format(
+            "#%d | %-18s | %-12s | %-12s | %-8s | %s",
+            id,
+            name,
+            phone,
+            city.isEmpty() ? "-" : city,
+            tag,
+            notes.isEmpty() ? "-" : notes
+        );
+    }
+}
