@@ -384,6 +384,22 @@ public class ContactList {
     }
 
     /**
+     * Copies all contacts in head-to-tail order into a plain Contact[] array.
+     *
+     * Time Complexity: O(n)
+     */
+    public Contact[] toArray() {
+        Contact[] array = new Contact[size];
+        Node current = head;
+        int index = 0;
+        while (current != null) {
+            array[index++] = current.data;
+            current = current.next;
+        }
+        return array;
+    }
+
+    /**
      * Returns the number of contacts currently stored.
      * Time Complexity: O(1)
      */

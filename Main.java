@@ -1,4 +1,5 @@
 import java.time.LocalDateTime;
+import java.util.NoSuchElementException;
 import java.util.Scanner;
 
 /**
@@ -21,61 +22,71 @@ public class Main {
         System.out.println("============================================================");
         System.out.println("Preloaded " + phonebook.count() + " sample contacts.");
 
-        while (running) {
-            printMenu();
-            int choice = readInt(scanner, "Enter your choice: ");
+        try {
+            while (running) {
+                printMenu();
+                int choice = readInt(scanner, "Enter your choice: ");
 
-            switch (choice) {
-                case 1:
-                    handleAddContact(scanner, phonebook);
-                    break;
-                case 2:
-                    handleDeleteContact(scanner, phonebook, recycleBin);
-                    break;
-                case 3:
-                    handleModifyContact(scanner, phonebook);
-                    break;
-                case 4:
-                    handleSearchByName(scanner, phonebook);
-                    break;
-                case 5:
-                    handleSearchByPhone(scanner, phonebook);
-                    break;
-                case 6:
-                    handleSmartSearch(scanner, phonebook);
-                    break;
-                case 7:
-                    handleFilterByTag(scanner, phonebook);
-                    break;
-                case 8:
-                    phonebook.displayForward();
-                    break;
-                case 9:
-                    phonebook.displayBackward();
-                    break;
-                case 10:
-                    System.out.println("Total contacts in phonebook: " + phonebook.count());
-                    break;
-                case 11:
-                    handleRestoreLastDeleted(phonebook, recycleBin);
-                    break;
-                case 12:
-                    recycleBin.display();
-                    break;
-                case 13:
-                    handleCallContact(scanner, phonebook, recentCalls);
-                    break;
-                case 14:
-                    recentCalls.display();
-                    break;
-                case 0:
-                    running = false;
-                    System.out.println("Exiting Smart Phonebook. All in-memory data cleared.");
-                    break;
-                default:
-                    System.out.println("Error: Invalid menu choice. Please select 0 to 14.");
-                    break;
+                switch (choice) {
+                    case 1:
+                        handleAddContact(scanner, phonebook);
+                        break;
+                    case 2:
+                        handleDeleteContact(scanner, phonebook, recycleBin);
+                        break;
+                    case 3:
+                        handleModifyContact(scanner, phonebook);
+                        break;
+                    case 4:
+                        handleSearchByName(scanner, phonebook);
+                        break;
+                    case 5:
+                        handleSearchByPhone(scanner, phonebook);
+                        break;
+                    case 6:
+                        handleSmartSearch(scanner, phonebook);
+                        break;
+                    case 7:
+                        handleFilterByTag(scanner, phonebook);
+                        break;
+                    case 8:
+                        phonebook.displayForward();
+                        break;
+                    case 9:
+                        phonebook.displayBackward();
+                        break;
+                    case 10:
+                        System.out.println("Total contacts in phonebook: " + phonebook.count());
+                        break;
+                    case 11:
+                        handleRestoreLastDeleted(phonebook, recycleBin);
+                        break;
+                    case 12:
+                        recycleBin.display();
+                        break;
+                    case 13:
+                        handleCallContact(scanner, phonebook, recentCalls);
+                        break;
+                    case 14:
+                        recentCalls.display();
+                        break;
+                    case 15:
+                        handleSortByName(phonebook);
+                        break;
+                    case 16:
+                        handleBinarySearchByName(scanner, phonebook);
+                        break;
+                    case 0:
+                        running = false;
+                        System.out.println("Exiting Smart Phonebook. All in-memory data cleared.");
+                        break;
+                    default:
+                        System.out.println("Error: Invalid menu choice. Please select 0 to 16.");
+                        break;
+                }
             }
+        } catch (InputEndedException e) {
+            System.out.println("Input ended. Exiting.");
         }
 
         scanner.close();
@@ -112,6 +123,8 @@ public class Main {
         System.out.println("12. View recycle bin");
         System.out.println("13. Call a contact");
         System.out.println("14. View recent calls");
+        System.out.println("15. Sort by name and display");
+        System.out.println("16. Binary search by name");
         System.out.println(" 0. Exit");
         System.out.println("--------------------------------------------------");
     }
@@ -127,12 +140,12 @@ public class Main {
         }
 
         System.out.print("Enter city (optional): ");
-        String city = scanner.nextLine().trim();
+        String city = readLine(scanner).trim();
 
         String tag = readValidTag(scanner, "Enter tag (LEAD/PAID/PENDING/PERSONAL/NONE, blank=NONE): ", true);
 
         System.out.print("Enter notes (one line, optional): ");
-        String notes = scanner.nextLine().trim();
+        String notes = readLine(scanner).trim();
 
         Contact contact = new Contact(name, phone, city, tag, notes);
         if (phonebook.insert(contact)) {
@@ -169,12 +182,12 @@ public class Main {
         System.out.println("Leave a field blank and press Enter to keep its current value.");
 
         System.out.print("New name [" + existing.getName() + "]: ");
-        String newName = scanner.nextLine().trim();
+        String newName = readLine(scanner).trim();
 
         String newPhone = "";
         while (true) {
             System.out.print("New phone [" + existing.getPhone() + "]: ");
-            String input = scanner.nextLine().trim();
+            String input = readLine(scanner).trim();
             if (input.isEmpty()) {
                 break;
             }
@@ -191,7 +204,7 @@ public class Main {
         }
 
         System.out.print("New city [" + existing.getCity() + "]: ");
-        String newCity = scanner.nextLine().trim();
+        String newCity = readLine(scanner).trim();
 
         String newTag = readValidTagOrBlank(
                 scanner,
@@ -199,7 +212,7 @@ public class Main {
         );
 
         System.out.print("New notes [" + existing.getNotes() + "]: ");
-        String newNotes = scanner.nextLine().trim();
+        String newNotes = readLine(scanner).trim();
 
         boolean updated = phonebook.modify(key, newName, newPhone, newCity, newTag, newNotes);
         if (updated) {
@@ -319,6 +332,64 @@ public class Main {
                 + " | Last spoke: " + target.getFormattedLastCalled());
     }
 
+    /**
+     * Copies contacts into a plain array, sorts them alphabetically by name
+     * using manual Merge Sort, and displays the sorted list.
+     *
+     * Time Complexity: O(n log n)
+     */
+    private static void handleSortByName(ContactList phonebook) {
+        Contact[] contacts = SortSearch.copyToArray(phonebook);
+        if (contacts.length == 0) {
+            System.out.println("Phonebook is empty.");
+            return;
+        }
+
+        SortSearch.mergeSort(contacts);
+        System.out.println("\n--- Contacts Sorted by Name (Merge Sort, A -> Z) ---");
+        for (int i = 0; i < contacts.length; i++) {
+            System.out.println(contacts[i]);
+        }
+        System.out.println("Success: Sorted and displayed " + contacts.length + " contact(s).");
+    }
+
+    /**
+     * Copies contacts into an array, sorts by name with Merge Sort, then runs
+     * both Linear Search and Binary Search for the same exact name and displays
+     * their comparison counts side by side.
+     *
+     * Time Complexity: O(n log n) sort + O(n) linear search + O(log n) binary search
+     */
+    private static void handleBinarySearchByName(Scanner scanner, ContactList phonebook) {
+        Contact[] contacts = SortSearch.copyToArray(phonebook);
+        if (contacts.length == 0) {
+            System.out.println("Phonebook is empty. No contacts to search.");
+            return;
+        }
+
+        SortSearch.mergeSort(contacts);
+        String name = readNonEmptyString(scanner, "Enter exact name to search: ");
+
+        int linearIndex = SortSearch.linearSearchByName(contacts, name);
+        int linearComparisons = SortSearch.getLastComparisons();
+
+        int binaryIndex = SortSearch.binarySearchByName(contacts, name);
+        int binaryComparisons = SortSearch.getLastComparisons();
+
+        if (binaryIndex != -1) {
+            System.out.println("Success: Found contact matching '" + name + "' at sorted index " + binaryIndex + ".");
+            contacts[binaryIndex].printCard();
+        } else {
+            System.out.println("Error: No contact found with exact name '" + name + "'.");
+        }
+
+        System.out.println("Comparison count summary (" + contacts.length + " contacts):");
+        System.out.println("  Linear Search : " + linearComparisons + " comparison(s)"
+                + (linearIndex != -1 ? " [index " + linearIndex + "]" : " [not found]"));
+        System.out.println("  Binary Search : " + binaryComparisons + " comparison(s)"
+                + (binaryIndex != -1 ? " [index " + binaryIndex + "]" : " [not found]"));
+    }
+
     private static void printSearchResults(Contact[] results, String label) {
         if (results.length == 0) {
             System.out.println("No contacts found for " + label + ".");
@@ -332,10 +403,25 @@ public class Main {
 
     // --- Input Validation Helpers ---
 
+    private static class InputEndedException extends RuntimeException {
+    }
+
+    /**
+     * Reads one line from the Scanner, converting EOF (NoSuchElementException)
+     * into InputEndedException so callers exit cleanly instead of crashing.
+     */
+    private static String readLine(Scanner scanner) {
+        try {
+            return scanner.nextLine();
+        } catch (NoSuchElementException e) {
+            throw new InputEndedException();
+        }
+    }
+
     private static int readInt(Scanner scanner, String prompt) {
         while (true) {
             System.out.print(prompt);
-            String line = scanner.nextLine().trim();
+            String line = readLine(scanner).trim();
             try {
                 return Integer.parseInt(line);
             } catch (NumberFormatException e) {
@@ -347,7 +433,7 @@ public class Main {
     private static String readNonEmptyString(Scanner scanner, String prompt) {
         while (true) {
             System.out.print(prompt);
-            String line = scanner.nextLine().trim();
+            String line = readLine(scanner).trim();
             if (!line.isEmpty()) {
                 return line;
             }
@@ -358,7 +444,7 @@ public class Main {
     private static String readValidPhone(Scanner scanner, String prompt) {
         while (true) {
             System.out.print(prompt);
-            String phone = scanner.nextLine().trim();
+            String phone = readLine(scanner).trim();
             if (Contact.isValidPhone(phone)) {
                 return phone;
             }
@@ -369,7 +455,7 @@ public class Main {
     private static String readValidTag(Scanner scanner, String prompt, boolean allowBlank) {
         while (true) {
             System.out.print(prompt);
-            String tag = scanner.nextLine().trim();
+            String tag = readLine(scanner).trim();
             if (tag.isEmpty() && allowBlank) {
                 return "NONE";
             }
@@ -383,7 +469,7 @@ public class Main {
     private static String readValidTagOrBlank(Scanner scanner, String prompt) {
         while (true) {
             System.out.print(prompt);
-            String tag = scanner.nextLine().trim();
+            String tag = readLine(scanner).trim();
             if (tag.isEmpty()) {
                 return "";
             }
