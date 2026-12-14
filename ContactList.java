@@ -1,3 +1,5 @@
+import java.time.LocalDate;
+
 /**
  * Doubly Linked List storing Contact objects in memory.
  * Built manually with a private Node class (no java.util collections used).
@@ -339,6 +341,42 @@ public class ContactList {
         current = head;
         while (current != null) {
             if (current.data.getTag().equalsIgnoreCase(targetTag)) {
+                results[index++] = current.data;
+            }
+            current = current.next;
+        }
+        return results;
+    }
+
+    /**
+     * Linear scan from head to tail to collect all contacts whose followUpDate
+     * is on or before the given date, preserving their order in the list.
+     *
+     * Time Complexity: O(n)
+     */
+    public Contact[] getDueFollowUps(LocalDate asOfDate) {
+        if (asOfDate == null) {
+            return new Contact[0];
+        }
+
+        // Pass 1: count contacts with a due or overdue follow-up date.
+        int matchCount = 0;
+        Node current = head;
+        while (current != null) {
+            LocalDate due = current.data.getFollowUpDate();
+            if (due != null && !due.isAfter(asOfDate)) {
+                matchCount++;
+            }
+            current = current.next;
+        }
+
+        // Pass 2: collect matching contacts in head-to-tail list order.
+        Contact[] results = new Contact[matchCount];
+        int index = 0;
+        current = head;
+        while (current != null) {
+            LocalDate due = current.data.getFollowUpDate();
+            if (due != null && !due.isAfter(asOfDate)) {
                 results[index++] = current.data;
             }
             current = current.next;

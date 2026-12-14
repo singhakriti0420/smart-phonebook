@@ -103,7 +103,7 @@ public class RecentCalls {
                 "%d. %-18s | %-12s | Last spoke: %s | Calls: %d%n",
                 i + 1,
                 c.getName(),
-                c.getPhone(),
+                PrivacyGuard.formatPhone(c.getPhone()),
                 c.getFormattedLastCalled(),
                 c.getCallCount()
             );

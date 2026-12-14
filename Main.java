@@ -1,4 +1,6 @@
+import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.format.DateTimeParseException;
 import java.util.NoSuchElementException;
 import java.util.Scanner;
 
@@ -76,12 +78,24 @@ public class Main {
                     case 16:
                         handleBinarySearchByName(scanner, phonebook);
                         break;
+                    case 17:
+                        handleSetFollowUp(scanner, phonebook);
+                        break;
+                    case 18:
+                        handleShowDueFollowUps(phonebook);
+                        break;
+                    case 19:
+                        handleToggleNumbersVisibility(scanner);
+                        break;
+                    case 20:
+                        PrivacyGuard.changePin(scanner);
+                        break;
                     case 0:
                         running = false;
                         System.out.println("Exiting Smart Phonebook. All in-memory data cleared.");
                         break;
                     default:
-                        System.out.println("Error: Invalid menu choice. Please select 0 to 16.");
+                        System.out.println("Error: Invalid menu choice. Please select 0 to 20.");
                         break;
                 }
             }
@@ -97,11 +111,21 @@ public class Main {
      * Time Complexity: O(k * n) where k = 8 sample contacts.
      */
     private static void preloadSampleContacts(ContactList phonebook) {
+        LocalDate today = LocalDate.now();
+
         phonebook.insert(new Contact("Ramesh Yadav", "9820112233", "Andheri", "PERSONAL", "plumber"));
         phonebook.insert(new Contact("Sneha Kulkarni", "9819223344", "Dadar", "PAID", "ordered 2 cakes"));
-        phonebook.insert(new Contact("Vikram Mehta", "9821334455", "Bandra", "LEAD", "wedding catering inquiry"));
+
+        Contact vikram = new Contact("Vikram Mehta", "9821334455", "Bandra", "LEAD", "wedding catering inquiry");
+        vikram.setFollowUpDate(today.minusDays(1)); // Yesterday (overdue)
+        phonebook.insert(vikram);
+
         phonebook.insert(new Contact("Suresh Patil", "9833445566", "Andheri", "NONE", "electrician"));
-        phonebook.insert(new Contact("Priya Sharma", "9845556677", "Pune", "PENDING", "invoice #104 balance due"));
+
+        Contact priya = new Contact("Priya Sharma", "9845556677", "Pune", "PENDING", "invoice #104 balance due");
+        priya.setFollowUpDate(today); // Today (due)
+        phonebook.insert(priya);
+
         phonebook.insert(new Contact("Anil Kapoor", "9867667788", "Thane", "LEAD", "office AC servicing"));
         phonebook.insert(new Contact("Meera Nair", "9892778899", "Kurla", "PAID", "monthly tiffin subscriber"));
         phonebook.insert(new Contact("Karan Joshi", "9811889900", "Powai", "PERSONAL", "college friend Java notes"));
@@ -125,6 +149,10 @@ public class Main {
         System.out.println("14. View recent calls");
         System.out.println("15. Sort by name and display");
         System.out.println("16. Binary search by name");
+        System.out.println("17. Set follow-up reminder");
+        System.out.println("18. Show due follow-ups");
+        System.out.println("19. Reveal / Hide numbers (" + (PrivacyGuard.isNumbersVisible() ? "Currently Visible" : "Currently Masked") + ")");
+        System.out.println("20. Change PIN");
         System.out.println(" 0. Exit");
         System.out.println("--------------------------------------------------");
     }
@@ -135,7 +163,7 @@ public class Main {
 
         // Reject duplicates before asking for remaining fields.
         if (phonebook.findByExactPhone(phone) != null) {
-            System.out.println("Error: A contact with phone '" + phone + "' already exists.");
+            System.out.println("Error: A contact with phone '" + PrivacyGuard.formatPhone(phone) + "' already exists.");
             return;
         }
 
@@ -162,7 +190,7 @@ public class Main {
             System.out.println("Error: No contact found matching '" + key + "'.");
         } else {
             System.out.println("Success: Deleted contact -> " + deleted.getName()
-                    + " (" + deleted.getPhone() + ")");
+                    + " (" + PrivacyGuard.formatPhone(deleted.getPhone()) + ")");
             if (recycleBin.push(deleted)) {
                 System.out.println("Moved contact to recycle bin.");
             }
@@ -186,7 +214,7 @@ public class Main {
 
         String newPhone = "";
         while (true) {
-            System.out.print("New phone [" + existing.getPhone() + "]: ");
+            System.out.print("New phone [" + PrivacyGuard.formatPhone(existing.getPhone()) + "]: ");
             String input = readLine(scanner).trim();
             if (input.isEmpty()) {
                 break;
@@ -196,7 +224,7 @@ public class Main {
                 continue;
             }
             if (!input.equals(existing.getPhone()) && phonebook.findByExactPhone(input) != null) {
-                System.out.println("Error: Phone '" + input + "' already belongs to another contact.");
+                System.out.println("Error: Phone '" + PrivacyGuard.formatPhone(input) + "' already belongs to another contact.");
                 continue;
             }
             newPhone = input;
@@ -267,13 +295,13 @@ public class Main {
 
         if (phonebook.insert(restored)) {
             System.out.println("Success: Restored contact '" + restored.getName()
-                    + "' (" + restored.getPhone() + ") [Tag: " + restored.getTag()
+                    + "' (" + PrivacyGuard.formatPhone(restored.getPhone()) + ") [Tag: " + restored.getTag()
                     + ", Notes: " + (restored.getNotes().isEmpty() ? "-" : restored.getNotes()) + "].");
         } else {
             // Keep the contact in the recycle bin so it is not lost on phone conflict.
             recycleBin.push(restored);
             System.out.println("Error: Cannot restore '" + restored.getName()
-                    + "' because phone '" + restored.getPhone() + "' already exists in the phonebook.");
+                    + "' because phone '" + PrivacyGuard.formatPhone(restored.getPhone()) + "' already exists in the phonebook.");
         }
     }
 
@@ -284,52 +312,20 @@ public class Main {
      * Time Complexity: O(n) linear name search + O(1) circular queue enqueue -> O(n)
      */
     private static void handleCallContact(Scanner scanner, ContactList phonebook, RecentCalls recentCalls) {
-        String query = readNonEmptyString(scanner, "Enter contact name to call: ");
-        Contact[] matches = phonebook.searchByName(query);
-
-        if (matches.length == 0) {
-            System.out.println("Error: No contact found with name matching '" + query + "'.");
+        Contact target = selectContactByName(scanner, phonebook, "Enter contact name to call: ", "Call cancelled.");
+        if (target == null) {
             return;
-        }
-
-        Contact target = null;
-        if (matches.length == 1) {
-            target = matches[0];
-        } else {
-            // Prefer an exact case-insensitive name match if multiple partial matches exist.
-            for (int i = 0; i < matches.length; i++) {
-                if (matches[i].getName().equalsIgnoreCase(query)) {
-                    target = matches[i];
-                    break;
-                }
-            }
-            if (target == null) {
-                System.out.println("Multiple contacts matched '" + query + "':");
-                for (int i = 0; i < matches.length; i++) {
-                    System.out.println((i + 1) + ". " + matches[i].getName() + " (" + matches[i].getPhone() + ")");
-                }
-                while (true) {
-                    int selection = readInt(scanner, "Select contact number to call (0 to cancel): ");
-                    if (selection == 0) {
-                        System.out.println("Call cancelled.");
-                        return;
-                    }
-                    if (selection >= 1 && selection <= matches.length) {
-                        target = matches[selection - 1];
-                        break;
-                    }
-                    System.out.println("Error: Please enter a number between 0 and " + matches.length + ".");
-                }
-            }
         }
 
         target.setCallCount(target.getCallCount() + 1);
         target.setLastCalled(LocalDateTime.now());
         recentCalls.enqueue(target);
 
-        System.out.println("Success: Calling " + target.getName() + " (" + target.getPhone() + ")...");
+        System.out.println("Success: Calling " + target.getName()
+                + " (" + PrivacyGuard.formatPhone(target.getPhone()) + ")...");
         System.out.println("Call ended. Call count: " + target.getCallCount()
                 + " | Last spoke: " + target.getFormattedLastCalled());
+        target.printCard();
     }
 
     /**
@@ -388,6 +384,127 @@ public class Main {
                 + (linearIndex != -1 ? " [index " + linearIndex + "]" : " [not found]"));
         System.out.println("  Binary Search : " + binaryComparisons + " comparison(s)"
                 + (binaryIndex != -1 ? " [index " + binaryIndex + "]" : " [not found]"));
+    }
+
+    /**
+     * Finds a contact by name and sets or clears its followUpDate (yyyy-MM-dd).
+     * Rejects invalid dates and allows a blank input to clear the reminder.
+     *
+     * Time Complexity: O(n) linear name search + O(1) date update
+     */
+    private static void handleSetFollowUp(Scanner scanner, ContactList phonebook) {
+        Contact target = selectContactByName(
+                scanner,
+                phonebook,
+                "Enter contact name for follow-up reminder: ",
+                "Follow-up update cancelled."
+        );
+        if (target == null) {
+            return;
+        }
+
+        System.out.println("Selected: " + target.getName()
+                + " | Current follow-up: " + target.getFormattedFollowUpDate());
+
+        while (true) {
+            System.out.print("Enter follow-up date (yyyy-MM-dd, leave blank to clear): ");
+            String input = readLine(scanner).trim();
+            if (input.isEmpty()) {
+                target.setFollowUpDate(null);
+                System.out.println("Success: Follow-up reminder cleared for " + target.getName() + ".");
+                return;
+            }
+            try {
+                LocalDate parsedDate = LocalDate.parse(input);
+                target.setFollowUpDate(parsedDate);
+                System.out.println("Success: Follow-up reminder set for " + target.getName()
+                        + " on " + parsedDate + ".");
+                return;
+            } catch (DateTimeParseException e) {
+                System.out.println("Error: Invalid date. Use yyyy-MM-dd (e.g., 2026-12-20) or leave blank to clear.");
+            }
+        }
+    }
+
+    /**
+     * Shared helper that searches contacts by name and resolves multiple partial matches
+     * by preferring an exact name match or asking the user to pick one.
+     *
+     * Time Complexity: O(n)
+     */
+    private static Contact selectContactByName(Scanner scanner, ContactList phonebook,
+                                                 String prompt, String cancelMessage) {
+        String query = readNonEmptyString(scanner, prompt);
+        Contact[] matches = phonebook.searchByName(query);
+
+        if (matches.length == 0) {
+            System.out.println("Error: No contact found with name matching '" + query + "'.");
+            return null;
+        }
+        if (matches.length == 1) {
+            return matches[0];
+        }
+
+        // Prefer an exact case-insensitive name match if multiple partial matches exist.
+        for (int i = 0; i < matches.length; i++) {
+            if (matches[i].getName().equalsIgnoreCase(query)) {
+                return matches[i];
+            }
+        }
+
+        System.out.println("Multiple contacts matched '" + query + "':");
+        for (int i = 0; i < matches.length; i++) {
+            System.out.println((i + 1) + ". " + matches[i].getName()
+                    + " (" + PrivacyGuard.formatPhone(matches[i].getPhone()) + ")");
+        }
+        while (true) {
+            int selection = readInt(scanner, "Select contact number (0 to cancel): ");
+            if (selection == 0) {
+                System.out.println(cancelMessage);
+                return null;
+            }
+            if (selection >= 1 && selection <= matches.length) {
+                return matches[selection - 1];
+            }
+            System.out.println("Error: Please enter a number between 0 and " + matches.length + ".");
+        }
+    }
+
+    /**
+     * Linearly scans ContactList and displays contacts whose followUpDate is today
+     * or earlier, preserving their insertion order in the doubly linked list.
+     *
+     * Time Complexity: O(n)
+     */
+    private static void handleShowDueFollowUps(ContactList phonebook) {
+        LocalDate today = LocalDate.now();
+        Contact[] dueContacts = phonebook.getDueFollowUps(today);
+
+        if (dueContacts.length == 0) {
+            System.out.println("No follow-ups due on or before " + today + ".");
+            return;
+        }
+
+        System.out.println("\n--- Due Follow-Ups (as of " + today + ") ---");
+        for (int i = 0; i < dueContacts.length; i++) {
+            Contact contact = dueContacts[i];
+            String status = contact.getFollowUpDate().isBefore(today) ? "OVERDUE" : "DUE TODAY";
+            System.out.println((i + 1) + ". [" + status + "] Follow-up: " + contact.getFollowUpDate());
+            contact.printCard();
+        }
+        System.out.println("Total due follow-ups: " + dueContacts.length);
+    }
+
+    /**
+     * Toggles phone number visibility: asks for PIN to reveal if hidden,
+     * or hides numbers again if currently visible.
+     */
+    private static void handleToggleNumbersVisibility(Scanner scanner) {
+        if (PrivacyGuard.isNumbersVisible()) {
+            PrivacyGuard.hide();
+        } else {
+            PrivacyGuard.reveal(scanner);
+        }
     }
 
     private static void printSearchResults(Contact[] results, String label) {

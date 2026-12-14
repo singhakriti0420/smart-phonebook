@@ -1,3 +1,4 @@
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 
@@ -26,6 +27,7 @@ public class Contact {
     private String notes;
     private int callCount;
     private LocalDateTime lastCalled;
+    private LocalDate followUpDate;
 
     /**
      * Constructs a new Contact and assigns an auto-incremented ID.
@@ -40,6 +42,7 @@ public class Contact {
         this.notes = cleanText(notes);
         this.callCount = 0;
         this.lastCalled = null;
+        this.followUpDate = null;
     }
 
     /**
@@ -164,6 +167,14 @@ public class Contact {
         this.lastCalled = lastCalled;
     }
 
+    public LocalDate getFollowUpDate() {
+        return followUpDate;
+    }
+
+    public void setFollowUpDate(LocalDate followUpDate) {
+        this.followUpDate = followUpDate;
+    }
+
     /**
      * Returns a formatted timestamp of the last call, or "Never" if never called.
      * Time Complexity: O(1)
@@ -173,14 +184,25 @@ public class Contact {
     }
 
     /**
+     * Returns the follow-up date as yyyy-MM-dd, or "None" if no reminder is set.
+     * Time Complexity: O(1)
+     */
+    public String getFormattedFollowUpDate() {
+        return followUpDate == null ? "None" : followUpDate.toString();
+    }
+
+    /**
      * Displays this contact in a readable context-card format.
+     * Phone number visibility is controlled centrally by PrivacyGuard.
      * Time Complexity: O(1)
      */
     public void printCard() {
         System.out.println("------------------------------------------------------------");
-        System.out.println("ID    : " + id + " | Name: " + name + " | Phone: " + phone);
-        System.out.println("City  : " + (city.isEmpty() ? "-" : city) + " | Tag: [" + tag + "]");
-        System.out.println("Notes : " + (notes.isEmpty() ? "-" : notes));
+        System.out.println("ID         : " + id + " | Name: " + name + " | Phone: " + PrivacyGuard.formatPhone(phone));
+        System.out.println("City       : " + (city.isEmpty() ? "-" : city) + " | Tag: [" + tag + "]");
+        System.out.println("Notes      : " + (notes.isEmpty() ? "-" : notes));
+        System.out.println("Calls made : " + callCount + " | Last spoke: " + getFormattedLastCalled());
+        System.out.println("Follow-up  : " + getFormattedFollowUpDate());
         System.out.println("------------------------------------------------------------");
     }
 
@@ -190,7 +212,7 @@ public class Contact {
             "#%d | %-18s | %-12s | %-12s | %-8s | %s",
             id,
             name,
-            phone,
+            PrivacyGuard.formatPhone(phone),
             city.isEmpty() ? "-" : city,
             tag,
             notes.isEmpty() ? "-" : notes
