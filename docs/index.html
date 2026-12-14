@@ -1,0 +1,2182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Smart Phonebook — Java DSA Lab Project Demo</title>
+  <style>
+    :root {
+      --bg: #f4f6fa;
+      --surface: #ffffff;
+      --surface-muted: #f8fafc;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --text: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #64748b;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --primary-soft: #eff6ff;
+      --success: #059669;
+      --success-soft: #ecfdf5;
+      --warning: #d97706;
+      --warning-soft: #fffbeb;
+      --danger: #dc2626;
+      --danger-soft: #fef2f2;
+      --radius: 12px;
+      --radius-sm: 8px;
+      --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+      --shadow-md: 0 4px 14px rgba(15, 23, 42, 0.08);
+      --shadow-lg: 0 18px 40px rgba(15, 23, 42, 0.16);
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: var(--font-sans);
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    button,
+    input,
+    select,
+    textarea {
+      font-family: inherit;
+      font-size: 0.9375rem;
+    }
+
+    .app-shell {
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 20px 18px 48px;
+    }
+
+    /* Header */
+    .topbar {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px 22px;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .brand-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 11px;
+      background: linear-gradient(135deg, #2563eb, #1d4ed8);
+      color: #fff;
+      display: grid;
+      place-items: center;
+      font-weight: 700;
+      font-size: 1.1rem;
+      box-shadow: 0 4px 10px rgba(37, 99, 235, 0.25);
+      flex-shrink: 0;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 1.35rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .brand p {
+      margin: 2px 0 0;
+      color: var(--text-muted);
+      font-size: 0.85rem;
+    }
+
+    .topbar-right {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .stat-pill {
+      background: var(--surface-muted);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 6px 13px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .stat-pill strong {
+      color: var(--text);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .stat-pill.warn {
+      background: var(--warning-soft);
+      border-color: #fde68a;
+      color: #92400e;
+    }
+
+    .stat-pill.warn strong {
+      color: #92400e;
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 8px 14px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--text);
+      font-weight: 600;
+      font-size: 0.875rem;
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease, transform 0.08s ease;
+      white-space: nowrap;
+    }
+
+    .btn:hover:not(:disabled) {
+      background: var(--surface-muted);
+      border-color: #94a3b8;
+    }
+
+    .btn:active:not(:disabled) {
+      transform: translateY(1px);
+    }
+
+    .btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--primary-hover);
+      border-color: var(--primary-hover);
+    }
+
+    .btn-success {
+      background: var(--success-soft);
+      border-color: #a7f3d0;
+      color: #065f46;
+    }
+
+    .btn-success:hover:not(:disabled) {
+      background: #d1fae5;
+      border-color: #6ee7b7;
+    }
+
+    .btn-danger {
+      background: var(--danger-soft);
+      border-color: #fecaca;
+      color: #991b1b;
+    }
+
+    .btn-danger:hover:not(:disabled) {
+      background: #fee2e2;
+      border-color: #fca5a5;
+    }
+
+    .btn-sm {
+      padding: 5px 10px;
+      font-size: 0.8125rem;
+    }
+
+    /* Main Grid */
+    .layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1.85fr) minmax(320px, 1fr);
+      gap: 20px;
+      align-items: start;
+    }
+
+    @media (max-width: 980px) {
+      .layout {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .stack-col {
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .panel-title {
+      margin: 0;
+      font-size: 1.02rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .dsa-chip {
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: var(--primary);
+      background: var(--primary-soft);
+      border: 1px solid #bfdbfe;
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+
+    /* Toolbar / Search / Filter */
+    .controls-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .search-row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .input-wrap {
+      position: relative;
+      flex: 1 1 260px;
+    }
+
+    .input,
+    .select,
+    .textarea {
+      width: 100%;
+      padding: 9px 12px;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      background: var(--surface);
+      color: var(--text);
+      outline: none;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .input:focus,
+    .select:focus,
+    .textarea:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14);
+    }
+
+    .search-clear {
+      position: absolute;
+      right: 8px;
+      top: 50%;
+      transform: translateY(-50%);
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      cursor: pointer;
+      padding: 4px 6px;
+      font-size: 0.85rem;
+      border-radius: 6px;
+    }
+
+    .search-clear:hover {
+      background: var(--surface-muted);
+      color: var(--text);
+    }
+
+    .filter-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .tag-filters {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .filter-btn {
+      padding: 5px 11px;
+      border-radius: 999px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface-muted);
+      color: var(--text-secondary);
+      font-size: 0.8125rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .filter-btn:hover {
+      border-color: #94a3b8;
+      color: var(--text);
+    }
+
+    .filter-btn.active {
+      background: var(--text);
+      border-color: var(--text);
+      color: #fff;
+    }
+
+    /* Contact Cards Grid */
+    .contacts-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      padding: 0 2px;
+    }
+
+    .cards-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    @media (max-width: 680px) {
+      .cards-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .contact-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 12px;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .contact-card:hover {
+      border-color: var(--border-strong);
+      box-shadow: var(--shadow-md);
+    }
+
+    .card-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .card-name {
+      margin: 0;
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: var(--text);
+      word-break: break-word;
+    }
+
+    .card-phone {
+      font-family: var(--font-mono);
+      font-size: 0.92rem;
+      font-weight: 600;
+      color: var(--primary);
+      margin-top: 3px;
+      letter-spacing: 0.02em;
+    }
+
+    .card-phone.masked {
+      color: var(--text-secondary);
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .tag-LEAD { background: #dbeafe; color: #1e40af; }
+    .tag-PAID { background: #d1fae5; color: #065f46; }
+    .tag-PENDING { background: #fef3c7; color: #92400e; }
+    .tag-PERSONAL { background: #ede9fe; color: #5b21b6; }
+    .tag-NONE { background: #f1f5f9; color: #475569; }
+
+    .badge-overdue {
+      background: #fee2e2;
+      color: #991b1b;
+      border: 1px solid #fecaca;
+    }
+
+    .badge-today {
+      background: #fef3c7;
+      color: #92400e;
+      border: 1px solid #fde68a;
+    }
+
+    .card-details {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 0.875rem;
+      color: var(--text-secondary);
+    }
+
+    .detail-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px 12px;
+    }
+
+    .card-notes {
+      background: var(--surface-muted);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 7px 10px;
+      font-size: 0.84rem;
+      color: var(--text-secondary);
+      word-break: break-word;
+    }
+
+    .card-footer {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+    }
+
+    .call-meta {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
+    .card-actions {
+      display: flex;
+      gap: 6px;
+    }
+
+    /* Forms */
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .form-field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .form-field.full {
+      grid-column: 1 / -1;
+    }
+
+    .form-label {
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .form-actions {
+      display: flex;
+      gap: 8px;
+      margin-top: 6px;
+    }
+
+    .inline-msg {
+      margin-top: 10px;
+      padding: 8px 11px;
+      border-radius: var(--radius-sm);
+      font-size: 0.84rem;
+      font-weight: 500;
+      display: none;
+    }
+
+    .inline-msg.show {
+      display: block;
+    }
+
+    .inline-msg.error {
+      background: var(--danger-soft);
+      border: 1px solid #fecaca;
+      color: #991b1b;
+    }
+
+    .inline-msg.success {
+      background: var(--success-soft);
+      border: 1px solid #a7f3d0;
+      color: #065f46;
+    }
+
+    /* Search Compare Side-by-Side */
+    .compare-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    .compare-box {
+      border: 1px solid var(--border);
+      background: var(--surface-muted);
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+    }
+
+    .compare-box h4 {
+      margin: 0 0 4px;
+      font-size: 0.85rem;
+      color: var(--text-secondary);
+    }
+
+    .compare-num {
+      font-size: 1.45rem;
+      font-weight: 800;
+      color: var(--primary);
+      font-variant-numeric: tabular-nums;
+      line-height: 1.2;
+    }
+
+    .compare-sub {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      margin-top: 3px;
+    }
+
+    .compare-result {
+      margin-top: 10px;
+      padding: 9px 11px;
+      border-radius: var(--radius-sm);
+      font-size: 0.84rem;
+      background: var(--surface-muted);
+      border: 1px solid var(--border);
+    }
+
+    /* Side Lists (Follow-ups, Recent Calls, Recycle Bin) */
+    .mini-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .mini-item {
+      border: 1px solid var(--border);
+      background: var(--surface-muted);
+      border-radius: var(--radius-sm);
+      padding: 9px 11px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 0.85rem;
+    }
+
+    .mini-item-main {
+      min-width: 0;
+    }
+
+    .mini-item-title {
+      font-weight: 600;
+      color: var(--text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .mini-item-sub {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 20px 12px;
+      color: var(--text-muted);
+      font-size: 0.875rem;
+      background: var(--surface-muted);
+      border: 1px dashed var(--border-strong);
+      border-radius: var(--radius-sm);
+    }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.45);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow-lg);
+      width: 100%;
+      max-width: 440px;
+      padding: 20px;
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+
+    .modal-title {
+      margin: 0;
+      font-size: 1.08rem;
+      font-weight: 700;
+    }
+
+    .modal-close {
+      border: none;
+      background: transparent;
+      font-size: 1.25rem;
+      line-height: 1;
+      color: var(--text-muted);
+      cursor: pointer;
+      padding: 4px 8px;
+      border-radius: 6px;
+    }
+
+    .modal-close:hover {
+      background: var(--surface-muted);
+      color: var(--text);
+    }
+
+    /* Toast */
+    .toast-container {
+      position: fixed;
+      right: 18px;
+      bottom: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      z-index: 80;
+      max-width: 360px;
+    }
+
+    .toast {
+      background: #0f172a;
+      color: #fff;
+      padding: 11px 15px;
+      border-radius: var(--radius-sm);
+      box-shadow: var(--shadow-lg);
+      font-size: 0.875rem;
+      font-weight: 500;
+      border-left: 4px solid var(--primary);
+      animation: toastIn 0.18s ease-out;
+    }
+
+    .toast.success { border-left-color: #10b981; }
+    .toast.error { border-left-color: #ef4444; }
+    .toast.warning { border-left-color: #f59e0b; }
+
+    @keyframes toastIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Navigation & Summary Header -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">SP</div>
+        <div>
+          <h1>Smart Phonebook</h1>
+          <p>Java DSA Lab Project &middot; In-Memory Web Demo (Doubly Linked List, Stack, Circular Queue, Merge Sort, Binary Search)</p>
+        </div>
+      </div>
+      <div class="topbar-right">
+        <span class="stat-pill" id="contactCountBadge">Contacts: <strong id="totalContactsCount">0</strong></span>
+        <span class="stat-pill warn" id="dueHeaderBadge">Due Follow-ups: <strong id="dueHeaderCount">0</strong></span>
+        <button type="button" class="btn btn-primary" id="toggleRevealBtn">Reveal numbers</button>
+        <button type="button" class="btn" id="openChangePinBtn">Change PIN</button>
+      </div>
+    </header>
+
+    <main class="layout">
+      <!-- Left Main Column: Search, Filters, Contacts Grid -->
+      <section class="stack-col" aria-label="Contacts Directory">
+        <div class="panel controls-panel">
+          <div class="search-row">
+            <div class="input-wrap">
+              <input
+                type="text"
+                id="smartSearchInput"
+                class="input"
+                placeholder='Smart search (multi-word, e.g. "plumber andheri")...'
+                aria-label="Smart search contacts"
+              />
+              <button type="button" class="search-clear" id="clearSearchBtn" title="Clear search" hidden>&times;</button>
+            </div>
+            <button type="button" class="btn" id="sortAZBtn" title="Sort Doubly Linked List A-Z using manual Merge Sort">
+              Sort A-Z
+            </button>
+          </div>
+
+          <div class="filter-row">
+            <div class="tag-filters" id="tagFilterGroup" role="group" aria-label="Filter by tag">
+              <button type="button" class="filter-btn active" data-tag="ALL">All</button>
+              <button type="button" class="filter-btn" data-tag="LEAD">LEAD</button>
+              <button type="button" class="filter-btn" data-tag="PAID">PAID</button>
+              <button type="button" class="filter-btn" data-tag="PENDING">PENDING</button>
+              <button type="button" class="filter-btn" data-tag="PERSONAL">PERSONAL</button>
+              <button type="button" class="filter-btn" data-tag="NONE">NONE</button>
+            </div>
+            <span class="dsa-chip" id="privacyStatusChip">Numbers Masked</span>
+          </div>
+        </div>
+
+        <div class="contacts-meta">
+          <span id="showingCountText">Showing 0 of 0 contacts</span>
+          <span>Data resets on page refresh</span>
+        </div>
+
+        <div class="cards-grid" id="contactsGrid"></div>
+      </section>
+
+      <!-- Right Sidebar: Add Form, Search Compare, Due Follow-ups, Recent Calls, Recycle Bin -->
+      <aside class="stack-col" aria-label="DSA Panels and Actions">
+        <!-- Add Contact Form -->
+        <section class="panel">
+          <div class="panel-header">
+            <h2 class="panel-title">Add Contact</h2>
+            <span class="dsa-chip">Doubly Linked List</span>
+          </div>
+          <form id="addContactForm" novalidate>
+            <div class="form-grid">
+              <div class="form-field">
+                <label class="form-label" for="addName">Name *</label>
+                <input class="input" id="addName" type="text" placeholder="e.g. Rohan Verma" maxlength="80" required />
+              </div>
+              <div class="form-field">
+                <label class="form-label" for="addPhone">Phone * (7-15 digits)</label>
+                <input class="input" id="addPhone" type="tel" placeholder="e.g. 9820112233" maxlength="20" required />
+              </div>
+              <div class="form-field">
+                <label class="form-label" for="addCity">City</label>
+                <input class="input" id="addCity" type="text" placeholder="e.g. Andheri" maxlength="60" />
+              </div>
+              <div class="form-field">
+                <label class="form-label" for="addTag">Tag</label>
+                <select class="select" id="addTag">
+                  <option value="NONE">NONE</option>
+                  <option value="LEAD">LEAD</option>
+                  <option value="PAID">PAID</option>
+                  <option value="PENDING">PENDING</option>
+                  <option value="PERSONAL">PERSONAL</option>
+                </select>
+              </div>
+              <div class="form-field full">
+                <label class="form-label" for="addFollowUp">Follow-up Date</label>
+                <input class="input" id="addFollowUp" type="date" />
+              </div>
+              <div class="form-field full">
+                <label class="form-label" for="addNotes">Notes</label>
+                <input class="input" id="addNotes" type="text" placeholder="e.g. plumber, invoice pending..." maxlength="160" />
+              </div>
+            </div>
+            <div class="form-actions">
+              <button type="submit" class="btn btn-primary">Add Contact</button>
+              <button type="reset" class="btn" id="resetAddFormBtn">Clear</button>
+            </div>
+            <div class="inline-msg" id="addFormMsg" role="status"></div>
+          </form>
+        </section>
+
+        <!-- Search Compare: Linear vs Binary -->
+        <section class="panel">
+          <div class="panel-header">
+            <h2 class="panel-title">Search Compare</h2>
+            <span class="dsa-chip">Linear vs Binary</span>
+          </div>
+          <form id="searchCompareForm" novalidate>
+            <div class="search-row">
+              <input
+                type="text"
+                id="compareNameInput"
+                class="input"
+                placeholder="Exact name (e.g. Priya Sharma)"
+                aria-label="Contact name to compare linear and binary search"
+              />
+              <button type="submit" class="btn btn-primary">Compare</button>
+            </div>
+          </form>
+          <div id="compareOutput">
+            <div class="compare-grid">
+              <div class="compare-box">
+                <h4>Linear Search</h4>
+                <div class="compare-num" id="linearCountVal">-</div>
+                <div class="compare-sub">comparisons &middot; O(n)</div>
+              </div>
+              <div class="compare-box">
+                <h4>Binary Search</h4>
+                <div class="compare-num" id="binaryCountVal">-</div>
+                <div class="compare-sub">comparisons &middot; O(log n)</div>
+              </div>
+            </div>
+            <div class="compare-result" id="compareResultText">
+              Sorts contacts A-Z via manual Merge Sort first, then compares both search algorithms.
+            </div>
+          </div>
+        </section>
+
+        <!-- Due Follow-ups -->
+        <section class="panel">
+          <div class="panel-header">
+            <h2 class="panel-title">Due Follow-ups</h2>
+            <span class="dsa-chip" id="duePanelCount">0 due</span>
+          </div>
+          <div class="mini-list" id="dueFollowUpsList"></div>
+        </section>
+
+        <!-- Recent Calls (Circular Queue) -->
+        <section class="panel">
+          <div class="panel-header">
+            <h2 class="panel-title">Recent Calls</h2>
+            <span class="dsa-chip" id="recentCallsChip">Queue 0/5</span>
+          </div>
+          <div class="mini-list" id="recentCallsList"></div>
+        </section>
+
+        <!-- Recycle Bin (Stack) -->
+        <section class="panel">
+          <div class="panel-header">
+            <h2 class="panel-title">Recycle Bin</h2>
+            <span class="dsa-chip" id="recycleBinChip">Stack 0/10</span>
+          </div>
+          <div style="margin-bottom: 10px;">
+            <button type="button" class="btn btn-success btn-sm" id="restoreLastBtn" style="width: 100%;">
+              Restore last deleted
+            </button>
+          </div>
+          <div class="mini-list" id="recycleBinList"></div>
+        </section>
+      </aside>
+    </main>
+  </div>
+
+  <!-- Edit Contact Modal -->
+  <div class="modal-backdrop" id="editModalBackdrop" role="dialog" aria-modal="true" aria-labelledby="editModalTitle">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 class="modal-title" id="editModalTitle">Edit Contact</h3>
+        <button type="button" class="modal-close" id="closeEditModalBtn" aria-label="Close">&times;</button>
+      </div>
+      <form id="editContactForm" novalidate>
+        <input type="hidden" id="editId" />
+        <div class="form-grid">
+          <div class="form-field">
+            <label class="form-label" for="editName">Name *</label>
+            <input class="input" id="editName" type="text" maxlength="80" required />
+          </div>
+          <div class="form-field">
+            <label class="form-label" for="editPhone">Phone * (7-15 digits)</label>
+            <input class="input" id="editPhone" type="tel" maxlength="20" required />
+          </div>
+          <div class="form-field">
+            <label class="form-label" for="editCity">City</label>
+            <input class="input" id="editCity" type="text" maxlength="60" />
+          </div>
+          <div class="form-field">
+            <label class="form-label" for="editTag">Tag</label>
+            <select class="select" id="editTag">
+              <option value="NONE">NONE</option>
+              <option value="LEAD">LEAD</option>
+              <option value="PAID">PAID</option>
+              <option value="PENDING">PENDING</option>
+              <option value="PERSONAL">PERSONAL</option>
+            </select>
+          </div>
+          <div class="form-field full">
+            <label class="form-label" for="editFollowUp">Follow-up Date</label>
+            <input class="input" id="editFollowUp" type="date" />
+          </div>
+          <div class="form-field full">
+            <label class="form-label" for="editNotes">Notes</label>
+            <input class="input" id="editNotes" type="text" maxlength="160" />
+          </div>
+        </div>
+        <div class="inline-msg" id="editFormMsg" role="status"></div>
+        <div class="form-actions" style="margin-top: 14px; justify-content: flex-end;">
+          <button type="button" class="btn" id="cancelEditBtn">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Changes</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Reveal PIN Modal -->
+  <div class="modal-backdrop" id="pinModalBackdrop" role="dialog" aria-modal="true" aria-labelledby="pinModalTitle">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 class="modal-title" id="pinModalTitle">Enter PIN to Reveal Numbers</h3>
+        <button type="button" class="modal-close" id="closePinModalBtn" aria-label="Close">&times;</button>
+      </div>
+      <form id="pinForm" novalidate>
+        <div class="form-field">
+          <label class="form-label" for="pinInput">4-digit PIN (default: 1234)</label>
+          <input
+            class="input"
+            id="pinInput"
+            type="password"
+            inputmode="numeric"
+            maxlength="4"
+            placeholder="••••"
+            autocomplete="off"
+          />
+        </div>
+        <div class="inline-msg" id="pinFormMsg" role="status"></div>
+        <div class="form-actions" style="margin-top: 14px; justify-content: flex-end;">
+          <button type="button" class="btn" id="cancelPinBtn">Cancel</button>
+          <button type="submit" class="btn btn-primary" id="submitPinBtn">Unlock</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Change PIN Modal -->
+  <div class="modal-backdrop" id="changePinModalBackdrop" role="dialog" aria-modal="true" aria-labelledby="changePinModalTitle">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 class="modal-title" id="changePinModalTitle">Change Security PIN</h3>
+        <button type="button" class="modal-close" id="closeChangePinModalBtn" aria-label="Close">&times;</button>
+      </div>
+      <form id="changePinForm" novalidate>
+        <div class="form-grid">
+          <div class="form-field full">
+            <label class="form-label" for="currentPinInput">Current 4-digit PIN</label>
+            <input class="input" id="currentPinInput" type="password" inputmode="numeric" maxlength="4" placeholder="••••" autocomplete="off" />
+          </div>
+          <div class="form-field">
+            <label class="form-label" for="newPinInput">New 4-digit PIN</label>
+            <input class="input" id="newPinInput" type="password" inputmode="numeric" maxlength="4" placeholder="••••" autocomplete="off" />
+          </div>
+          <div class="form-field">
+            <label class="form-label" for="confirmPinInput">Confirm New PIN</label>
+            <input class="input" id="confirmPinInput" type="password" inputmode="numeric" maxlength="4" placeholder="••••" autocomplete="off" />
+          </div>
+        </div>
+        <div class="inline-msg" id="changePinMsg" role="status"></div>
+        <div class="form-actions" style="margin-top: 14px; justify-content: flex-end;">
+          <button type="button" class="btn" id="cancelChangePinBtn">Cancel</button>
+          <button type="submit" class="btn btn-primary">Update PIN</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast Notification Container -->
+  <div class="toast-container" id="toastContainer" aria-live="polite"></div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      /* ======================================================================
+         1. DOUBLY LINKED LIST (Contacts Storage)
+         Each Node holds a contact object and prev/next pointers. The list
+         maintains head, tail, and size so insertion, deletion, and traversal
+         work without relying on built-in array list helpers.
+         ====================================================================== */
+      function ContactNode(contact) {
+        this.data = contact;
+        this.prev = null;
+        this.next = null;
+      }
+
+      function DoublyLinkedList() {
+        this.head = null;
+        this.tail = null;
+        this.size = 0;
+      }
+
+      DoublyLinkedList.prototype.append = function (contact) {
+        var node = new ContactNode(contact);
+        if (this.head === null) {
+          this.head = node;
+          this.tail = node;
+        } else {
+          node.prev = this.tail;
+          this.tail.next = node;
+          this.tail = node;
+        }
+        this.size++;
+        return node;
+      };
+
+      DoublyLinkedList.prototype.findNodeById = function (id) {
+        var curr = this.head;
+        while (curr !== null) {
+          if (curr.data.id === id) {
+            return curr;
+          }
+          curr = curr.next;
+        }
+        return null;
+      };
+
+      DoublyLinkedList.prototype.hasPhone = function (phone, excludeId) {
+        var curr = this.head;
+        while (curr !== null) {
+          if (curr.data.phone === phone && curr.data.id !== excludeId) {
+            return true;
+          }
+          curr = curr.next;
+        }
+        return false;
+      };
+
+      DoublyLinkedList.prototype.removeById = function (id) {
+        var target = this.findNodeById(id);
+        if (target === null) {
+          return null;
+        }
+        if (target.prev !== null) {
+          target.prev.next = target.next;
+        } else {
+          this.head = target.next;
+        }
+        if (target.next !== null) {
+          target.next.prev = target.prev;
+        } else {
+          this.tail = target.prev;
+        }
+        target.prev = null;
+        target.next = null;
+        this.size--;
+        return target.data;
+      };
+
+      DoublyLinkedList.prototype.toArray = function () {
+        var arr = new Array(this.size);
+        var curr = this.head;
+        var idx = 0;
+        while (curr !== null) {
+          arr[idx] = curr.data;
+          idx++;
+          curr = curr.next;
+        }
+        return arr;
+      };
+
+      DoublyLinkedList.prototype.replaceFromArray = function (arr) {
+        this.head = null;
+        this.tail = null;
+        this.size = 0;
+        for (var i = 0; i < arr.length; i++) {
+          this.append(arr[i]);
+        }
+      };
+
+      /* ======================================================================
+         2. ARRAY-BASED STACK (Recycle Bin, Fixed Capacity = 10)
+         Supports LIFO push and pop using a fixed-size array and top pointer.
+         If capacity (10) is reached, the oldest item at index 0 is evicted
+         so new deletions still succeed safely without overflow crashes.
+         ====================================================================== */
+      function RecycleStack(capacity) {
+        this.capacity = capacity;
+        this.items = new Array(capacity);
+        this.top = -1;
+      }
+
+      RecycleStack.prototype.isEmpty = function () {
+        return this.top === -1;
+      };
+
+      RecycleStack.prototype.isFull = function () {
+        return this.top === this.capacity - 1;
+      };
+
+      RecycleStack.prototype.count = function () {
+        return this.top + 1;
+      };
+
+      RecycleStack.prototype.push = function (contact) {
+        var evictedOldest = false;
+        if (this.isFull()) {
+          // Shift elements down by 1 to discard the oldest item at bottom (index 0)
+          for (var i = 0; i < this.capacity - 1; i++) {
+            this.items[i] = this.items[i + 1];
+          }
+          this.top--;
+          evictedOldest = true;
+        }
+        this.top++;
+        this.items[this.top] = contact;
+        return evictedOldest;
+      };
+
+      RecycleStack.prototype.pop = function () {
+        if (this.isEmpty()) {
+          return null;
+        }
+        var item = this.items[this.top];
+        this.items[this.top] = undefined;
+        this.top--;
+        return item;
+      };
+
+      RecycleStack.prototype.toTopDownArray = function () {
+        var len = this.count();
+        var result = new Array(len);
+        var idx = 0;
+        for (var i = this.top; i >= 0; i--) {
+          result[idx] = this.items[i];
+          idx++;
+        }
+        return result;
+      };
+
+      /* ======================================================================
+         3. CIRCULAR QUEUE (Recent Calls, Fixed Capacity = 5)
+         Uses front, rear, count, and modulo arithmetic (%) to wrap around
+         a fixed-size array. When full, the oldest entry at front is dropped.
+         ====================================================================== */
+      function RecentCallsQueue(capacity) {
+        this.capacity = capacity;
+        this.items = new Array(capacity);
+        this.front = 0;
+        this.rear = -1;
+        this.count = 0;
+      }
+
+      RecentCallsQueue.prototype.enqueue = function (callRecord) {
+        if (this.count === this.capacity) {
+          // Drop the oldest entry by advancing front modulo capacity
+          this.front = (this.front + 1) % this.capacity;
+          this.count--;
+        }
+        this.rear = (this.rear + 1) % this.capacity;
+        this.items[this.rear] = callRecord;
+        this.count++;
+      };
+
+      RecentCallsQueue.prototype.toNewestFirstArray = function () {
+        var result = new Array(this.count);
+        for (var i = 0; i < this.count; i++) {
+          var idx = (this.rear - i + this.capacity) % this.capacity;
+          result[i] = this.items[idx];
+        }
+        return result;
+      };
+
+      /* ======================================================================
+         4. MANUAL MERGE SORT (Sorts Contacts A-Z by Name, No Array.sort)
+         Divide-and-conquer O(n log n) sort that splits the array into halves
+         and merges them using manual index loops and case-insensitive compare.
+         ====================================================================== */
+      function compareStringsIgnoreCase(a, b) {
+        var s1 = a.toLowerCase();
+        var s2 = b.toLowerCase();
+        if (s1 < s2) return -1;
+        if (s1 > s2) return 1;
+        if (a < b) return -1;
+        if (a > b) return 1;
+        return 0;
+      }
+
+      function manualMerge(arr, left, mid, right) {
+        var leftLen = mid - left + 1;
+        var rightLen = right - mid;
+        var leftArr = new Array(leftLen);
+        var rightArr = new Array(rightLen);
+
+        for (var i = 0; i < leftLen; i++) {
+          leftArr[i] = arr[left + i];
+        }
+        for (var j = 0; j < rightLen; j++) {
+          rightArr[j] = arr[mid + 1 + j];
+        }
+
+        var p = 0;
+        var q = 0;
+        var k = left;
+
+        while (p < leftLen && q < rightLen) {
+          if (compareStringsIgnoreCase(leftArr[p].name, rightArr[q].name) <= 0) {
+            arr[k] = leftArr[p];
+            p++;
+          } else {
+            arr[k] = rightArr[q];
+            q++;
+          }
+          k++;
+        }
+
+        while (p < leftLen) {
+          arr[k] = leftArr[p];
+          p++;
+          k++;
+        }
+
+        while (q < rightLen) {
+          arr[k] = rightArr[q];
+          q++;
+          k++;
+        }
+      }
+
+      function manualMergeSort(arr, left, right) {
+        if (left >= right) {
+          return;
+        }
+        var mid = left + Math.floor((right - left) / 2);
+        manualMergeSort(arr, left, mid);
+        manualMergeSort(arr, mid + 1, right);
+        manualMerge(arr, left, mid, right);
+      }
+
+      function sortContactsAZ() {
+        var arr = contactList.toArray();
+        if (arr.length > 1) {
+          manualMergeSort(arr, 0, arr.length - 1);
+          contactList.replaceFromArray(arr);
+        }
+        return arr;
+      }
+
+      /* ======================================================================
+         5. LINEAR SEARCH & BINARY SEARCH BY NAME (Counting Comparisons)
+         - Linear Search checks elements sequentially from index 0 to n-1: O(n).
+         - Binary Search halves a sorted array on each probe: O(log n).
+         Both count each name comparison performed.
+         ====================================================================== */
+      function linearSearchByName(arr, targetName) {
+        var target = targetName.trim().toLowerCase();
+        var comparisons = 0;
+        for (var i = 0; i < arr.length; i++) {
+          comparisons++;
+          if (arr[i].name.trim().toLowerCase() === target) {
+            return { found: true, index: i, contact: arr[i], comparisons: comparisons };
+          }
+        }
+        return { found: false, index: -1, contact: null, comparisons: comparisons };
+      }
+
+      function binarySearchByName(arr, targetName) {
+        var target = targetName.trim().toLowerCase();
+        var low = 0;
+        var high = arr.length - 1;
+        var comparisons = 0;
+
+        while (low <= high) {
+          var mid = low + Math.floor((high - low) / 2);
+          var midName = arr[mid].name.trim().toLowerCase();
+          comparisons++;
+          if (midName === target) {
+            return { found: true, index: mid, contact: arr[mid], comparisons: comparisons };
+          } else if (midName < target) {
+            low = mid + 1;
+          } else {
+            high = mid - 1;
+          }
+        }
+        return { found: false, index: -1, contact: null, comparisons: comparisons };
+      }
+
+      /* ======================================================================
+         APPLICATION STATE (In-Memory Only)
+         ====================================================================== */
+      var VALID_TAGS = { LEAD: true, PAID: true, PENDING: true, PERSONAL: true, NONE: true };
+      var contactList = new DoublyLinkedList();
+      var recycleBin = new RecycleStack(10);
+      var recentCalls = new RecentCallsQueue(5);
+      var nextContactId = 1;
+
+      var activeTagFilter = "ALL";
+      var searchQuery = "";
+
+      // Phone Masking & PIN State
+      var securityPin = "1234";
+      var numbersRevealed = false;
+      var pinAttemptsLeft = 3;
+      var pinLocked = false;
+
+      /* ======================================================================
+         DATE & FORMATTING HELPERS
+         ====================================================================== */
+      function pad2(n) {
+        return n < 10 ? "0" + n : "" + n;
+      }
+
+      function getLocalDateString(offsetDays) {
+        var d = new Date();
+        if (offsetDays) {
+          d.setDate(d.getDate() + offsetDays);
+        }
+        return d.getFullYear() + "-" + pad2(d.getMonth() + 1) + "-" + pad2(d.getDate());
+      }
+
+      function formatDisplayTime(dateObj) {
+        var months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+        return (
+          pad2(dateObj.getDate()) +
+          " " +
+          months[dateObj.getMonth()] +
+          ", " +
+          pad2(dateObj.getHours()) +
+          ":" +
+          pad2(dateObj.getMinutes()) +
+          ":" +
+          pad2(dateObj.getSeconds())
+        );
+      }
+
+      function escapeHtml(str) {
+        var s = str === null || str === undefined ? "" : String(str);
+        return s
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&#39;");
+      }
+
+      function maskPhone(phone) {
+        var len = phone.length;
+        if (len <= 4) {
+          var allStars = "";
+          for (var i = 0; i < len; i++) allStars += "*";
+          return allStars;
+        }
+        var stars = "";
+        for (var j = 0; j < len - 4; j++) stars += "*";
+        return phone.slice(0, 2) + stars + phone.slice(len - 2);
+      }
+
+      function formatPhoneForDisplay(phone) {
+        return numbersRevealed ? phone : maskPhone(phone);
+      }
+
+      function normalizePhoneInput(raw) {
+        // Allow spaces, hyphens, or parentheses in input, then strip them to check digits
+        return String(raw || "").trim().replace(/[\s\-()]/g, "");
+      }
+
+      function validateContactInput(fields, excludeId) {
+        var name = String(fields.name || "").trim();
+        var phone = normalizePhoneInput(fields.phone);
+        var city = String(fields.city || "").trim();
+        var tag = String(fields.tag || "NONE").toUpperCase();
+        var notes = String(fields.notes || "").trim();
+        var followUpDate = String(fields.followUpDate || "").trim();
+
+        if (!name) {
+          return { ok: false, error: "Name is required." };
+        }
+        if (!/^\d{7,15}$/.test(phone)) {
+          return { ok: false, error: "Phone must contain 7 to 15 digits (numbers only)." };
+        }
+        if (contactList.hasPhone(phone, excludeId)) {
+          return { ok: false, error: "A contact with phone " + phone + " already exists." };
+        }
+        if (!VALID_TAGS[tag]) {
+          tag = "NONE";
+        }
+        if (followUpDate !== "" && !/^\d{4}-\d{2}-\d{2}$/.test(followUpDate)) {
+          return { ok: false, error: "Follow-up date must be a valid date (YYYY-MM-DD)." };
+        }
+
+        return {
+          ok: true,
+          value: {
+            name: name,
+            phone: phone,
+            city: city,
+            tag: tag,
+            notes: notes,
+            followUpDate: followUpDate
+          }
+        };
+      }
+
+      /* ======================================================================
+         SAMPLE DATA PRELOAD (8 Contacts)
+         ====================================================================== */
+      function preloadSampleContacts() {
+        var yesterday = getLocalDateString(-1);
+        var today = getLocalDateString(0);
+
+        var seeds = [
+          { name: "Ramesh Yadav", phone: "9820112233", city: "Andheri", tag: "PERSONAL", notes: "plumber", followUpDate: "" },
+          { name: "Sneha Kulkarni", phone: "9819223344", city: "Dadar", tag: "PAID", notes: "ordered 2 cakes", followUpDate: "" },
+          { name: "Vikram Mehta", phone: "9821334455", city: "Bandra", tag: "LEAD", notes: "wedding catering inquiry", followUpDate: yesterday },
+          { name: "Suresh Patil", phone: "9833445566", city: "Andheri", tag: "NONE", notes: "electrician", followUpDate: "" },
+          { name: "Priya Sharma", phone: "9845556677", city: "Pune", tag: "PENDING", notes: "invoice #104 balance due", followUpDate: today },
+          { name: "Anil Kapoor", phone: "9867667788", city: "Thane", tag: "LEAD", notes: "office AC servicing", followUpDate: "" },
+          { name: "Meera Nair", phone: "9892778899", city: "Kurla", tag: "PAID", notes: "monthly tiffin subscriber", followUpDate: "" },
+          { name: "Karan Joshi", phone: "9811889900", city: "Powai", tag: "PERSONAL", notes: "college friend Java notes", followUpDate: "" }
+        ];
+
+        for (var i = 0; i < seeds.length; i++) {
+          var s = seeds[i];
+          contactList.append({
+            id: nextContactId++,
+            name: s.name,
+            phone: s.phone,
+            city: s.city,
+            tag: s.tag,
+            notes: s.notes,
+            callCount: 0,
+            lastCalled: "",
+            followUpDate: s.followUpDate
+          });
+        }
+      }
+
+      /* ======================================================================
+         UI FEEDBACK (Toasts & Inline Messages)
+         ====================================================================== */
+      var toastContainer = document.getElementById("toastContainer");
+
+      function showToast(message, type) {
+        var toast = document.createElement("div");
+        toast.className = "toast " + (type || "info");
+        toast.textContent = message;
+        toastContainer.appendChild(toast);
+        setTimeout(function () {
+          if (toast.parentNode) {
+            toast.parentNode.removeChild(toast);
+          }
+        }, 3200);
+      }
+
+      function setInlineMessage(el, message, type) {
+        if (!message) {
+          el.textContent = "";
+          el.className = "inline-msg";
+          return;
+        }
+        el.textContent = message;
+        el.className = "inline-msg show " + type;
+      }
+
+      /* ======================================================================
+         FILTERING & RENDERING
+         ====================================================================== */
+      function matchesSmartSearch(contact, tokens) {
+        if (tokens.length === 0) return true;
+        var name = contact.name.toLowerCase();
+        var city = contact.city.toLowerCase();
+        var tag = contact.tag.toLowerCase();
+        var notes = contact.notes.toLowerCase();
+
+        for (var i = 0; i < tokens.length; i++) {
+          var word = tokens[i];
+          var foundInAnyField =
+            name.indexOf(word) !== -1 ||
+            city.indexOf(word) !== -1 ||
+            tag.indexOf(word) !== -1 ||
+            notes.indexOf(word) !== -1;
+          if (!foundInAnyField) {
+            return false;
+          }
+        }
+        return true;
+      }
+
+      function tokenizeQuery(query) {
+        var raw = String(query || "").trim().toLowerCase().split(/\s+/);
+        var tokens = [];
+        for (var i = 0; i < raw.length; i++) {
+          if (raw[i] !== "") {
+            tokens[tokens.length] = raw[i];
+          }
+        }
+        return tokens;
+      }
+
+      function getFilteredContacts() {
+        var all = contactList.toArray();
+        var tokens = tokenizeQuery(searchQuery);
+        var filtered = [];
+
+        for (var i = 0; i < all.length; i++) {
+          var c = all[i];
+          if (activeTagFilter !== "ALL" && c.tag !== activeTagFilter) {
+            continue;
+          }
+          if (!matchesSmartSearch(c, tokens)) {
+            continue;
+          }
+          filtered[filtered.length] = c;
+        }
+        return { all: all, filtered: filtered };
+      }
+
+      function getFollowUpStatus(followUpDate, todayStr) {
+        if (!followUpDate) return null;
+        if (followUpDate < todayStr) return "OVERDUE";
+        if (followUpDate === todayStr) return "DUE TODAY";
+        return "UPCOMING";
+      }
+
+      function renderAll() {
+        var todayStr = getLocalDateString(0);
+        var data = getFilteredContacts();
+        var all = data.all;
+        var filtered = data.filtered;
+
+        // Top header counts
+        document.getElementById("totalContactsCount").textContent = String(all.length);
+        document.getElementById("showingCountText").textContent =
+          "Showing " + filtered.length + " of " + all.length + " contact" + (all.length === 1 ? "" : "s");
+
+        // Privacy UI controls
+        var revealBtn = document.getElementById("toggleRevealBtn");
+        var privacyChip = document.getElementById("privacyStatusChip");
+        if (numbersRevealed) {
+          revealBtn.textContent = "Hide numbers";
+          revealBtn.disabled = false;
+          privacyChip.textContent = "Numbers Revealed";
+        } else if (pinLocked) {
+          revealBtn.textContent = "Reveal numbers (Locked)";
+          revealBtn.disabled = true;
+          privacyChip.textContent = "PIN Locked (0 attempts left)";
+        } else {
+          revealBtn.textContent = "Reveal numbers";
+          revealBtn.disabled = false;
+          privacyChip.textContent = "Numbers Masked";
+        }
+
+        renderContactsGrid(filtered, all.length, todayStr);
+        renderDueFollowUps(all, todayStr);
+        renderRecentCalls();
+        renderRecycleBin();
+      }
+
+      function renderContactsGrid(filtered, totalCount, todayStr) {
+        var grid = document.getElementById("contactsGrid");
+        if (totalCount === 0) {
+          grid.innerHTML =
+            '<div class="empty-state" style="grid-column: 1 / -1;">No contacts in phonebook. Add a contact or restore one from the Recycle Bin.</div>';
+          return;
+        }
+        if (filtered.length === 0) {
+          grid.innerHTML =
+            '<div class="empty-state" style="grid-column: 1 / -1;">No contacts match your current search or tag filter.</div>';
+          return;
+        }
+
+        var html = "";
+        for (var i = 0; i < filtered.length; i++) {
+          var c = filtered[i];
+          var followStatus = getFollowUpStatus(c.followUpDate, todayStr);
+          var followBadge = "";
+          if (followStatus === "OVERDUE") {
+            followBadge = '<span class="badge badge-overdue">OVERDUE</span>';
+          } else if (followStatus === "DUE TODAY") {
+            followBadge = '<span class="badge badge-today">DUE TODAY</span>';
+          }
+
+          var cityDisplay = c.city ? escapeHtml(c.city) : '<span style="color:var(--text-muted)">No city</span>';
+          var followDisplay = c.followUpDate
+            ? "Follow-up: " + escapeHtml(c.followUpDate) + " " + followBadge
+            : "No follow-up";
+          var notesDisplay = c.notes ? escapeHtml(c.notes) : "No notes added";
+          var lastCalledText = c.lastCalled ? "Last: " + escapeHtml(c.lastCalled) : "Never called";
+
+          html +=
+            '<article class="contact-card" data-id="' + c.id + '">' +
+              '<div>' +
+                '<div class="card-top">' +
+                  '<div>' +
+                    '<h3 class="card-name">' + escapeHtml(c.name) + '</h3>' +
+                    '<div class="card-phone ' + (numbersRevealed ? "" : "masked") + '">' +
+                      escapeHtml(formatPhoneForDisplay(c.phone)) +
+                    '</div>' +
+                  '</div>' +
+                  '<span class="badge tag-' + escapeHtml(c.tag) + '">' + escapeHtml(c.tag) + '</span>' +
+                '</div>' +
+                '<div class="card-details" style="margin-top: 10px;">' +
+                  '<div class="detail-row">' +
+                    '<span><strong>City:</strong> ' + cityDisplay + '</span>' +
+                    '<span>&middot;</span>' +
+                    '<span>' + followDisplay + '</span>' +
+                  '</div>' +
+                  '<div class="card-notes">' + notesDisplay + '</div>' +
+                '</div>' +
+              '</div>' +
+              '<div class="card-footer">' +
+                '<div class="call-meta">' +
+                  'Calls: <strong>' + c.callCount + '</strong> &middot; ' + lastCalledText +
+                '</div>' +
+                '<div class="card-actions">' +
+                  '<button type="button" class="btn btn-success btn-sm" data-action="call" data-id="' + c.id + '">Call</button>' +
+                  '<button type="button" class="btn btn-sm" data-action="edit" data-id="' + c.id + '">Edit</button>' +
+                  '<button type="button" class="btn btn-danger btn-sm" data-action="delete" data-id="' + c.id + '">Delete</button>' +
+                '</div>' +
+              '</div>' +
+            '</article>';
+        }
+        grid.innerHTML = html;
+      }
+
+      function renderDueFollowUps(all, todayStr) {
+        var dueList = [];
+        for (var i = 0; i < all.length; i++) {
+          var status = getFollowUpStatus(all[i].followUpDate, todayStr);
+          if (status === "OVERDUE" || status === "DUE TODAY") {
+            dueList[dueList.length] = { contact: all[i], status: status };
+          }
+        }
+
+        document.getElementById("dueHeaderCount").textContent = String(dueList.length);
+        document.getElementById("duePanelCount").textContent = dueList.length + " due";
+
+        var container = document.getElementById("dueFollowUpsList");
+        if (dueList.length === 0) {
+          container.innerHTML = '<div class="empty-state">No overdue or today follow-ups.</div>';
+          return;
+        }
+
+        var html = "";
+        for (var j = 0; j < dueList.length; j++) {
+          var item = dueList[j];
+          var badgeClass = item.status === "OVERDUE" ? "badge-overdue" : "badge-today";
+          html +=
+            '<div class="mini-item">' +
+              '<div class="mini-item-main">' +
+                '<div class="mini-item-title">' + escapeHtml(item.contact.name) + '</div>' +
+                '<div class="mini-item-sub">' + escapeHtml(item.contact.followUpDate) + ' &middot; ' + escapeHtml(formatPhoneForDisplay(item.contact.phone)) + '</div>' +
+              '</div>' +
+              '<span class="badge ' + badgeClass + '">' + item.status + '</span>' +
+            '</div>';
+        }
+        container.innerHTML = html;
+      }
+
+      function renderRecentCalls() {
+        var calls = recentCalls.toNewestFirstArray();
+        document.getElementById("recentCallsChip").textContent = "Queue " + calls.length + "/5";
+
+        var container = document.getElementById("recentCallsList");
+        if (calls.length === 0) {
+          container.innerHTML = '<div class="empty-state">No calls made yet. Click Call on any contact.</div>';
+          return;
+        }
+
+        var html = "";
+        for (var i = 0; i < calls.length; i++) {
+          var r = calls[i];
+          html +=
+            '<div class="mini-item">' +
+              '<div class="mini-item-main">' +
+                '<div class="mini-item-title">' + escapeHtml(r.name) + '</div>' +
+                '<div class="mini-item-sub">' + escapeHtml(formatPhoneForDisplay(r.phone)) + ' &middot; ' + escapeHtml(r.time) + '</div>' +
+              '</div>' +
+              '<span class="badge tag-NONE">#' + r.callNumber + '</span>' +
+            '</div>';
+        }
+        container.innerHTML = html;
+      }
+
+      function renderRecycleBin() {
+        var deleted = recycleBin.toTopDownArray();
+        document.getElementById("recycleBinChip").textContent = "Stack " + deleted.length + "/10";
+
+        var restoreBtn = document.getElementById("restoreLastBtn");
+        restoreBtn.disabled = recycleBin.isEmpty();
+
+        var container = document.getElementById("recycleBinList");
+        if (deleted.length === 0) {
+          container.innerHTML = '<div class="empty-state">Recycle bin empty</div>';
+          return;
+        }
+
+        var html = "";
+        for (var i = 0; i < deleted.length; i++) {
+          var c = deleted[i];
+          var topLabel = i === 0 ? '<span class="badge tag-LEAD">TOP</span>' : "";
+          html +=
+            '<div class="mini-item">' +
+              '<div class="mini-item-main">' +
+                '<div class="mini-item-title">' + escapeHtml(c.name) + '</div>' +
+                '<div class="mini-item-sub">' + escapeHtml(formatPhoneForDisplay(c.phone)) + (c.city ? " &middot; " + escapeHtml(c.city) : "") + '</div>' +
+              '</div>' +
+              topLabel +
+            '</div>';
+        }
+        container.innerHTML = html;
+      }
+
+      /* ======================================================================
+         ACTIONS & EVENT HANDLERS
+         ====================================================================== */
+      // 1. Add Contact
+      var addForm = document.getElementById("addContactForm");
+      var addFormMsg = document.getElementById("addFormMsg");
+
+      addForm.addEventListener("submit", function (e) {
+        e.preventDefault();
+        var check = validateContactInput(
+          {
+            name: document.getElementById("addName").value,
+            phone: document.getElementById("addPhone").value,
+            city: document.getElementById("addCity").value,
+            tag: document.getElementById("addTag").value,
+            followUpDate: document.getElementById("addFollowUp").value,
+            notes: document.getElementById("addNotes").value
+          },
+          null
+        );
+
+        if (!check.ok) {
+          setInlineMessage(addFormMsg, check.error, "error");
+          showToast(check.error, "error");
+          return;
+        }
+
+        var v = check.value;
+        contactList.append({
+          id: nextContactId++,
+          name: v.name,
+          phone: v.phone,
+          city: v.city,
+          tag: v.tag,
+          notes: v.notes,
+          callCount: 0,
+          lastCalled: "",
+          followUpDate: v.followUpDate
+        });
+
+        addForm.reset();
+        setInlineMessage(addFormMsg, "Added " + v.name + " to contacts.", "success");
+        showToast("Contact added: " + v.name, "success");
+        renderAll();
+      });
+
+      document.getElementById("resetAddFormBtn").addEventListener("click", function () {
+        setInlineMessage(addFormMsg, "", "");
+      });
+
+      // 2. Card Actions (Call / Edit / Delete via event delegation)
+      document.getElementById("contactsGrid").addEventListener("click", function (e) {
+        var btn = e.target.closest("button[data-action]");
+        if (!btn) return;
+        var id = Number(btn.getAttribute("data-id"));
+        var action = btn.getAttribute("data-action");
+        var node = contactList.findNodeById(id);
+
+        if (!node) {
+          showToast("Contact not found.", "error");
+          return;
+        }
+
+        if (action === "call") {
+          var contact = node.data;
+          contact.callCount++;
+          contact.lastCalled = formatDisplayTime(new Date());
+          recentCalls.enqueue({
+            contactId: contact.id,
+            name: contact.name,
+            phone: contact.phone,
+            time: contact.lastCalled,
+            callNumber: contact.callCount
+          });
+          showToast("Calling " + contact.name + " (" + formatPhoneForDisplay(contact.phone) + ")", "success");
+          renderAll();
+        } else if (action === "delete") {
+          var removed = contactList.removeById(id);
+          if (removed) {
+            var evicted = recycleBin.push(removed);
+            if (evicted) {
+              showToast("Deleted " + removed.name + " (recycle bin full: oldest item removed)", "warning");
+            } else {
+              showToast("Deleted " + removed.name + " (moved to Recycle Bin)", "success");
+            }
+            renderAll();
+          }
+        } else if (action === "edit") {
+          openEditModal(node.data);
+        }
+      });
+
+      // 3. Edit Modal
+      var editModal = document.getElementById("editModalBackdrop");
+      var editForm = document.getElementById("editContactForm");
+      var editFormMsg = document.getElementById("editFormMsg");
+
+      function openEditModal(contact) {
+        document.getElementById("editId").value = String(contact.id);
+        document.getElementById("editName").value = contact.name;
+        document.getElementById("editPhone").value = contact.phone;
+        document.getElementById("editCity").value = contact.city;
+        document.getElementById("editTag").value = contact.tag;
+        document.getElementById("editFollowUp").value = contact.followUpDate;
+        document.getElementById("editNotes").value = contact.notes;
+        setInlineMessage(editFormMsg, "", "");
+        editModal.classList.add("open");
+        document.getElementById("editName").focus();
+      }
+
+      function closeEditModal() {
+        editModal.classList.remove("open");
+      }
+
+      document.getElementById("closeEditModalBtn").addEventListener("click", closeEditModal);
+      document.getElementById("cancelEditBtn").addEventListener("click", closeEditModal);
+
+      editForm.addEventListener("submit", function (e) {
+        e.preventDefault();
+        var id = Number(document.getElementById("editId").value);
+        var node = contactList.findNodeById(id);
+        if (!node) {
+          setInlineMessage(editFormMsg, "Contact no longer exists.", "error");
+          return;
+        }
+
+        var check = validateContactInput(
+          {
+            name: document.getElementById("editName").value,
+            phone: document.getElementById("editPhone").value,
+            city: document.getElementById("editCity").value,
+            tag: document.getElementById("editTag").value,
+            followUpDate: document.getElementById("editFollowUp").value,
+            notes: document.getElementById("editNotes").value
+          },
+          id
+        );
+
+        if (!check.ok) {
+          setInlineMessage(editFormMsg, check.error, "error");
+          return;
+        }
+
+        var v = check.value;
+        node.data.name = v.name;
+        node.data.phone = v.phone;
+        node.data.city = v.city;
+        node.data.tag = v.tag;
+        node.data.followUpDate = v.followUpDate;
+        node.data.notes = v.notes;
+
+        closeEditModal();
+        showToast("Updated " + v.name, "success");
+        renderAll();
+      });
+
+      // 4. Restore Last Deleted (Recycle Bin Pop)
+      document.getElementById("restoreLastBtn").addEventListener("click", function () {
+        if (recycleBin.isEmpty()) {
+          showToast("Recycle bin empty", "warning");
+          return;
+        }
+        var restored = recycleBin.pop();
+        if (contactList.hasPhone(restored.phone, null)) {
+          // Put it back on stack so user doesn't lose it
+          recycleBin.push(restored);
+          showToast("Cannot restore: phone " + restored.phone + " already exists in contacts.", "error");
+          renderAll();
+          return;
+        }
+        contactList.append(restored);
+        showToast("Restored " + restored.name + " from Recycle Bin", "success");
+        renderAll();
+      });
+
+      // 5. Smart Search & Tag Filter
+      var smartSearchInput = document.getElementById("smartSearchInput");
+      var clearSearchBtn = document.getElementById("clearSearchBtn");
+
+      smartSearchInput.addEventListener("input", function () {
+        searchQuery = smartSearchInput.value;
+        clearSearchBtn.hidden = searchQuery.length === 0;
+        renderAll();
+      });
+
+      clearSearchBtn.addEventListener("click", function () {
+        smartSearchInput.value = "";
+        searchQuery = "";
+        clearSearchBtn.hidden = true;
+        smartSearchInput.focus();
+        renderAll();
+      });
+
+      document.getElementById("tagFilterGroup").addEventListener("click", function (e) {
+        var btn = e.target.closest("button[data-tag]");
+        if (!btn) return;
+        activeTagFilter = btn.getAttribute("data-tag");
+        var allBtns = document.querySelectorAll("#tagFilterGroup .filter-btn");
+        for (var i = 0; i < allBtns.length; i++) {
+          allBtns[i].classList.toggle("active", allBtns[i] === btn);
+        }
+        renderAll();
+      });
+
+      // 6. Sort A-Z Button (Manual Merge Sort)
+      document.getElementById("sortAZBtn").addEventListener("click", function () {
+        if (contactList.size === 0) {
+          showToast("No contacts to sort.", "warning");
+          return;
+        }
+        sortContactsAZ();
+        showToast("Sorted " + contactList.size + " contacts A-Z using Merge Sort.", "success");
+        renderAll();
+      });
+
+      // 7. Search Compare (Sort first, then Linear vs Binary Search)
+      document.getElementById("searchCompareForm").addEventListener("submit", function (e) {
+        e.preventDefault();
+        var rawQuery = document.getElementById("compareNameInput").value.trim();
+        var linearEl = document.getElementById("linearCountVal");
+        var binaryEl = document.getElementById("binaryCountVal");
+        var resultEl = document.getElementById("compareResultText");
+
+        if (!rawQuery) {
+          showToast("Enter a contact name to compare Linear vs Binary search.", "error");
+          resultEl.textContent = "Please enter a contact name above.";
+          return;
+        }
+
+        if (contactList.size === 0) {
+          linearEl.textContent = "0";
+          binaryEl.textContent = "0";
+          resultEl.textContent = "Phonebook is empty. Nothing to search.";
+          showToast("Phonebook is empty.", "warning");
+          return;
+        }
+
+        var sorted = sortContactsAZ();
+        renderAll();
+
+        var lin = linearSearchByName(sorted, rawQuery);
+        var bin = binarySearchByName(sorted, rawQuery);
+
+        linearEl.textContent = String(lin.comparisons);
+        binaryEl.textContent = String(bin.comparisons);
+
+        if (bin.found) {
+          resultEl.innerHTML =
+            '<strong>Found:</strong> ' +
+            escapeHtml(bin.contact.name) +
+            ' at sorted index <strong>' + bin.index + '</strong> (' +
+            escapeHtml(formatPhoneForDisplay(bin.contact.phone)) +
+            '). Linear took ' + lin.comparisons + ' comparison(s); Binary took ' + bin.comparisons + '.';
+          showToast("Found " + bin.contact.name + " (Linear: " + lin.comparisons + ", Binary: " + bin.comparisons + ")", "success");
+        } else {
+          resultEl.innerHTML =
+            '<strong>Not found:</strong> "' +
+            escapeHtml(rawQuery) +
+            '" across ' + sorted.length +
+            ' sorted contacts. Linear checked ' + lin.comparisons + '; Binary checked ' + bin.comparisons + '.';
+          showToast("Name not found (Linear: " + lin.comparisons + ", Binary: " + bin.comparisons + ")", "warning");
+        }
+      });
+
+      // 8. Phone Masking, PIN Reveal & Change PIN
+      var pinModal = document.getElementById("pinModalBackdrop");
+      var pinInput = document.getElementById("pinInput");
+      var pinFormMsg = document.getElementById("pinFormMsg");
+
+      function openPinModal() {
+        if (pinLocked) {
+          showToast("PIN reveal is locked after 3 failed attempts.", "error");
+          return;
+        }
+        pinInput.value = "";
+        setInlineMessage(pinFormMsg, "Attempts remaining: " + pinAttemptsLeft, "success");
+        pinModal.classList.add("open");
+        pinInput.focus();
+      }
+
+      function closePinModal() {
+        pinModal.classList.remove("open");
+      }
+
+      document.getElementById("toggleRevealBtn").addEventListener("click", function () {
+        if (numbersRevealed) {
+          numbersRevealed = false;
+          showToast("Phone numbers masked.", "success");
+          renderAll();
+        } else {
+          openPinModal();
+        }
+      });
+
+      document.getElementById("closePinModalBtn").addEventListener("click", closePinModal);
+      document.getElementById("cancelPinBtn").addEventListener("click", closePinModal);
+
+      document.getElementById("pinForm").addEventListener("submit", function (e) {
+        e.preventDefault();
+        if (pinLocked) {
+          setInlineMessage(pinFormMsg, "Locked after 3 failed attempts.", "error");
+          return;
+        }
+        var entered = String(pinInput.value || "").trim();
+        if (!/^\d{4}$/.test(entered)) {
+          setInlineMessage(pinFormMsg, "Please enter a valid 4-digit PIN.", "error");
+          return;
+        }
+
+        if (entered === securityPin) {
+          numbersRevealed = true;
+          pinAttemptsLeft = 3;
+          closePinModal();
+          showToast("Phone numbers revealed.", "success");
+          renderAll();
+        } else {
+          pinAttemptsLeft--;
+          pinInput.value = "";
+          if (pinAttemptsLeft <= 0) {
+            pinLocked = true;
+            closePinModal();
+            showToast("Incorrect PIN. Locked after 3 failed attempts.", "error");
+            renderAll();
+          } else {
+            setInlineMessage(
+              pinFormMsg,
+              "Incorrect PIN. " + pinAttemptsLeft + " attempt" + (pinAttemptsLeft === 1 ? "" : "s") + " remaining.",
+              "error"
+            );
+            pinInput.focus();
+          }
+        }
+      });
+
+      // Change PIN Modal
+      var changePinModal = document.getElementById("changePinModalBackdrop");
+      var changePinMsg = document.getElementById("changePinMsg");
+
+      function openChangePinModal() {
+        if (pinLocked) {
+          showToast("PIN is locked after 3 failed attempts.", "error");
+          return;
+        }
+        document.getElementById("changePinForm").reset();
+        setInlineMessage(changePinMsg, "", "");
+        changePinModal.classList.add("open");
+        document.getElementById("currentPinInput").focus();
+      }
+
+      function closeChangePinModal() {
+        changePinModal.classList.remove("open");
+      }
+
+      document.getElementById("openChangePinBtn").addEventListener("click", openChangePinModal);
+      document.getElementById("closeChangePinModalBtn").addEventListener("click", closeChangePinModal);
+      document.getElementById("cancelChangePinBtn").addEventListener("click", closeChangePinModal);
+
+      document.getElementById("changePinForm").addEventListener("submit", function (e) {
+        e.preventDefault();
+        var curr = String(document.getElementById("currentPinInput").value || "").trim();
+        var nextPin = String(document.getElementById("newPinInput").value || "").trim();
+        var confirmPin = String(document.getElementById("confirmPinInput").value || "").trim();
+
+        if (!/^\d{4}$/.test(curr)) {
+          setInlineMessage(changePinMsg, "Current PIN must be 4 digits.", "error");
+          return;
+        }
+        if (curr !== securityPin) {
+          setInlineMessage(changePinMsg, "Current PIN is incorrect.", "error");
+          return;
+        }
+        if (!/^\d{4}$/.test(nextPin)) {
+          setInlineMessage(changePinMsg, "New PIN must be exactly 4 digits.", "error");
+          return;
+        }
+        if (nextPin !== confirmPin) {
+          setInlineMessage(changePinMsg, "New PIN and confirmation do not match.", "error");
+          return;
+        }
+
+        securityPin = nextPin;
+        pinAttemptsLeft = 3;
+        closeChangePinModal();
+        showToast("Security PIN updated.", "success");
+      });
+
+      // Close modals on backdrop click or Escape key
+      var backdrops = [editModal, pinModal, changePinModal];
+      for (var m = 0; m < backdrops.length; m++) {
+        (function (bd) {
+          bd.addEventListener("click", function (e) {
+            if (e.target === bd) {
+              bd.classList.remove("open");
+            }
+          });
+        })(backdrops[m]);
+      }
+
+      document.addEventListener("keydown", function (e) {
+        if (e.key === "Escape") {
+          closeEditModal();
+          closePinModal();
+          closeChangePinModal();
+        }
+      });
+
+      /* ======================================================================
+         INITIALIZE APP
+         ====================================================================== */
+      preloadSampleContacts();
+      renderAll();
+    })();
+  </script>
+</body>
+</html>
